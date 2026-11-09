@@ -1,0 +1,194 @@
+# apis.yaml — single source of truth for hccl4py/hcomm4py Python bindings.
+# Every bound C interface is registered here; tools/check_api_sync.py reconciles
+# this list against the shipped headers on every PR (L0 static gate).
+#
+# Fields:
+#   name        C symbol (must match `HcclResult HcclXxx(` in headers)
+#   header      header file declaring it (relative to repo root)
+#   module      Python module exposing the wrapper
+#   wrapper     Python-side function name
+#   since       hccl4py version that introduced the binding
+#   tests       tests that must stay green when this binding changes
+#   example     user-facing example exercising this binding (required for
+#               user-visible APIs; "-" for internal-only interfaces)
+#   manual      "true" if hand-written beyond plain signature binding
+
+# ---- ops (hccl repo, hccl.h) — bound by hccl4py.ops -------------------------
+- name: HcclAllReduce
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: all_reduce
+  since: "0.1.0"
+  tests: [tests/test_offline_bindings.py, tests/run_ops_suite.py]
+  example: examples/01_basic/01_allreduce.py
+
+- name: HcclReduce
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: reduce
+  since: "0.1.0"
+  tests: [tests/test_offline_bindings.py, tests/run_ops_suite.py]
+  example: "-"
+
+- name: HcclBroadcast
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: broadcast
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: examples/01_basic/02_broadcast.py
+
+- name: HcclAllGather
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: all_gather
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: examples/01_basic/03_all_gather.py
+
+- name: HcclAllGatherV
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: all_gather_v
+  since: "0.1.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+
+- name: HcclScatter
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: scatter
+  since: "0.1.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+
+- name: HcclReduceScatter
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: reduce_scatter
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: "-"
+
+- name: HcclReduceScatterV
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: reduce_scatter_v
+  since: "0.1.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+
+- name: HcclAlltoAll
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: all_to_all
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: "-"
+
+- name: HcclAlltoAllV
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: all_to_all_v
+  since: "0.1.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+
+- name: HcclSend
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: send
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: examples/01_basic/04_send_recv.py
+
+- name: HcclRecv
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: recv
+  since: "0.1.0"
+  tests: [tests/run_ops_suite.py]
+  example: examples/01_basic/04_send_recv.py
+
+- name: HcclSendRecv
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: send_recv
+  symbol: HcclBatchSendRecv
+  since: "0.1.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+
+- name: HcclBarrier
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: barrier
+  since: "0.1.0"
+  tests: [tests/run_boundary_suite.py]
+  example: "-"
+
+# ---- domain (hcomm repo, hccl_comm.h) — bound by hcomm4py.comm -------------
+- name: HcclGetRootInfo
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: get_root_info
+  since: "0.1.0"
+  tests: [tests/test_comm_api_offline.py, tests/run_domain_e2e.py]
+  example: "-"
+
+- name: HcclCommInitRootInfoConfig
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: comm_init_root_info_config
+  since: "0.1.0"
+  tests: [tests/test_comm_api_offline.py, tests/run_domain_e2e.py]
+  example: "-"
+
+- name: HcclCommInitClusterInfoConfig
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: comm_init_cluster_info_config
+  since: "0.1.0"
+  tests: [tests/test_comm_api_offline.py, tests/run_domain_e2e.py]
+  example: "-"
+
+- name: HcclCommDestroy
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: comm_destroy
+  since: "0.1.0"
+  tests: [tests/test_comm_api_offline.py, tests/run_domain_e2e.py]
+  example: "-"
+
+# HcclCommConfigInit is a static inline helper in hccl_comm.h (not an extern
+# HcclResult symbol); the yaml parser treats "static inline" entries via the
+# symbol override below. Bound as comm_config_init.
+- name: HcclCommConfigInit
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: comm_config_init
+  symbol: "static-inline"
+  since: "0.1.0"
+  tests: [tests/test_comm_config_offline.py]
+  example: "-"
+
+# ---- planned (registered so the gate tracks the gap explicitly) ------------
+# Bindings we have committed to deliver; the gate reports them as MISSING
+# until the wrapper lands, which is the point — they must not be forgotten.
+- name: HcclGroupStart
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: group_start
+  since: "0.2.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+  planned: "true"
+
+- name: HcclGroupEnd
+  header: include/hccl.h
+  module: hccl4py.ops
+  wrapper: group_end
+  since: "0.2.0"
+  tests: [tests/run_ops_extra_suite.py]
+  example: "-"
+  planned: "true"
