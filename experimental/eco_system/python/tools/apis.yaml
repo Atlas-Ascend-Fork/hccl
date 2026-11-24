@@ -192,3 +192,31 @@
   tests: [tests/run_ops_extra_suite.py]
   example: "-"
   planned: "true"
+
+# ---- planned: elastic comm (added upstream ~11-17, not yet bound) -----------
+- name: HcclCommGrow
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: "-"
+  since: "planned"
+  tests: []
+  example: "-"
+  planned: "true"
+
+- name: HcclCommShrink
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: "-"
+  since: "planned"
+  tests: []
+  example: "-"
+  planned: "true"
+
+- name: HcclCommGetRootInfo
+  header: hcomm/include/hccl/hccl_comm.h
+  module: hcomm4py.comm
+  wrapper: "-"
+  since: "planned"
+  tests: []
+  example: "-"
+  planned: "true"
