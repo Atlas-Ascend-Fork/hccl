@@ -175,6 +175,8 @@ stages:
               target_branch: ${{ env.TARGET_BRANCH }}
               merge_id: ${{ env.MERGE_ID }}
               WORKSPACE: ${{ steps.process_checkout.outputs.path }}
+              token: ${{ secrets.GIT_TOKEN }}
+              apply_label: ${{ vars.APPLY_LABEL }}
         if: "${{ default() }}"
         runs-on: ['self-hosted', 'arch=x64', 'spec=large']
         container:
