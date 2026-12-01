@@ -194,21 +194,30 @@ HcclResult InsTempAllGatherMesh1dIntra::RunAllGatherMesh(
                 DataInfo recvInfo(linkRemote, recvSliceList);
                 CHK_PRT_RET(
                     RecvWrite(recvInfo, threads[threadIdx]),
-                    HCCL_ERROR("[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] Recv failed."),
+                    HCCL_ERROR(
+                        "[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] Recv failed, myRank[%u] connectedRank[%u] "
+                        "threadIdx[%u]",
+                        myRank_, connectedRank, threadIdx),
                     HcclResult::HCCL_E_INTERNAL);
             } else if (connectedAlgSize == 0) { // 接收数据片为0时，只发送数据
                 SlicesList sendSliceList(txSrcSlices, txDstSlices);
                 DataInfo sendInfo(linkRemote, sendSliceList);
                 CHK_PRT_RET(
                     SendWrite(sendInfo, threads[threadIdx]),
-                    HCCL_ERROR("[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] Send failed."),
+                    HCCL_ERROR(
+                        "[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] Send failed, myRank[%u] connectedRank[%u] "
+                        "threadIdx[%u]",
+                        myRank_, connectedRank, threadIdx),
                     HcclResult::HCCL_E_INTERNAL);
             } else {
                 SendRecvInfo sendRecvInfo{
                     {linkRemote, linkRemote}, {{txSrcSlices, txDstSlices}, {rxSrcSlices, rxDstSlices}}};
                 CHK_PRT_RET(
                     SendRecvWrite(sendRecvInfo, threads[threadIdx]),
-                    HCCL_ERROR("[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] Send failed"),
+                    HCCL_ERROR(
+                        "[InsTempAllGatherMesh1dIntra][RunAllGatherMesh] SendRecv failed, myRank[%u] connectedRank[%u] "
+                        "threadIdx[%u]",
+                        myRank_, connectedRank, threadIdx),
                     HcclResult::HCCL_E_INTERNAL);
             }
         }
