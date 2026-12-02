@@ -51,6 +51,7 @@ u64 InsTempGatherDpuInter::CalcScratchMultiple(BufferType inBufferType, BufferTy
 HcclResult InsTempGatherDpuInter::KernelRun(
     const OpParam& param, const TemplateDataParams& tempAlgParams, TemplateResource& templateResource)
 {
+    CHK_RET(CheckScratchRepeatNum(tempAlgParams, "InsTempGatherDpuInter"));
     HCCL_INFO("[InsTempGatherDpuInter] Run Start");
 
     if (templateResource.threads.size() < 1) {
@@ -79,7 +80,7 @@ HcclResult InsTempGatherDpuInter::KernelRun(
     } else {
         // 转换成eager-mode，保障AICPU指令下发执行完成
         if (HcommBatchModeEnd(param.algTag) != HCCL_SUCCESS) {
-            HCCL_ERROR("[InsTempGatherDpuInter] failed to set eager mode, tag is %s.", param.algTag);
+            HCCL_ERROR("[InsTempGatherDpuInter] failed set eager mode, tag is %s.", param.algTag);
             return HCCL_E_INTERNAL;
         }
 
@@ -124,7 +125,7 @@ HcclResult InsTempGatherDpuInter::KernelRun(
 
         // 将执行模式转换回到batch
         if (HcommBatchModeStart(param.algTag) != HCCL_SUCCESS) {
-            HCCL_ERROR("[InsTempGatherDpuInter] failed to set batch mode, tag is %s.", param.algTag);
+            HCCL_ERROR("[InsTempGatherDpuInter] failed set batch mode, tag is %s.", param.algTag);
             return HCCL_E_INTERNAL;
         }
     }
@@ -221,32 +222,32 @@ HcclResult InsTempGatherDpuInter::RunNHR(
     const TemplateDataParams& tempAlgParams, const std::map<u32, std::vector<ChannelInfo>>& channels,
     ThreadHandle thread, bool isDrainSupported)
 {
+    CHK_RET(CheckScratchRepeatNum(tempAlgParams, "InsTempGatherDpuInter"));
+    if (tempAlgParams.repeatNum == 0) {
+        return HCCL_SUCCESS;
+    }
+
     const uint32_t nSteps = GetNHRStepNum(templateRankSize_);
+    for (uint32_t step = 0; step < nSteps; ++step) {
+        AicpuNHRStepInfo stepInfo;
+        CHK_RET(GetStepInfo(step, nSteps, stepInfo));
 
-    for (uint32_t rpt = 0; rpt < tempAlgParams.repeatNum; ++rpt) {
-        for (uint32_t step = 0; step < nSteps; ++step) {
-            AicpuNHRStepInfo stepInfo;
-            CHK_RET(GetStepInfo(step, nSteps, stepInfo));
+        HCCL_DEBUG(
+            "[InsTempGatherDpuInter] rank[%d] rankSize[%u] recvFrom[%u] sendTo[%u] step[%u] nSteps[%u] nSlices[%u]",
+            myRank_, templateRankSize_, stepInfo.fromRank, stepInfo.toRank, step, nSteps, stepInfo.nSlices);
 
-            HCCL_DEBUG(
-                "[InsTempGatherDpuInter] rank[%d] rankSize[%u] recvFrom[%u] sendTo[%u] step[%u] nSteps[%u] nSlices[%u]",
-                myRank_, templateRankSize_, stepInfo.fromRank, stepInfo.toRank, step, nSteps, stepInfo.nSlices);
-
-            stepInfo.toRank = GetRankFromMap(stepInfo.toRank);
-            stepInfo.fromRank = GetRankFromMap(stepInfo.fromRank);
-            // 同一步骤的所有分片共用同步，避免逐片握手和Fence。
-            // 失败现场保留 rpt/step/对端/分片数：批量后原逐片版的 "failed (step=%u, rpt=%u)" 不再存在，
-            // STEP_SYNC 超时等故障需据此区分是首步（建链/配置）还是末步（对端中途掉线）。
-            CHK_PRT_RET(
-                BatchTransferNHR(
-                    stepInfo, channels, tempAlgParams, rpt, myRank_, templateRankSize_, thread, isDrainSupported),
-                HCCL_ERROR(
-                    "[InsTempGatherDpuInter][RunNHR] BatchTransferNHR failed, rank[%d] rpt[%u] step[%u/%u] toRank[%u] "
-                    "fromRank[%u] nSlices[%u] txSlices[%zu] rxSlices[%zu]",
-                    myRank_, rpt, step, nSteps, stepInfo.toRank, stepInfo.fromRank, stepInfo.nSlices,
-                    stepInfo.txSliceIdxs.size(), stepInfo.rxSliceIdxs.size()),
-                HcclResult::HCCL_E_INTERNAL);
-        }
+        stepInfo.toRank = GetRankFromMap(stepInfo.toRank);
+        stepInfo.fromRank = GetRankFromMap(stepInfo.fromRank);
+        // 同一 step 的全部分片及所有 repeat 由 BatchTransferNHR 一次性下发，共用一次 step sync。
+        // 失败现场保留 repeatNum/step/对端/分片数，便于区分首步建链失败与末步对端掉线。
+        CHK_PRT_RET(
+            BatchTransferNHR(stepInfo, channels, tempAlgParams, templateRankSize_, thread, isDrainSupported),
+            HCCL_ERROR(
+                "[InsTempGatherDpuInter][RunNHR] BatchTransferNHR failed, rank[%d] repeatNum[%llu] step[%u/%u] "
+                "toRank[%u] fromRank[%u] nSlices[%u] txSlices[%zu] rxSlices[%zu]",
+                myRank_, tempAlgParams.repeatNum, step, nSteps, stepInfo.toRank, stepInfo.fromRank, stepInfo.nSlices,
+                stepInfo.txSliceIdxs.size(), stepInfo.rxSliceIdxs.size()),
+            HcclResult::HCCL_E_INTERNAL);
     }
     return HcclResult::HCCL_SUCCESS;
 }
