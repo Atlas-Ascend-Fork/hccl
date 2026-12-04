@@ -72,6 +72,9 @@ add_subdirectory(order_launch)
 add_subdirectory(reduce_scatter_seq64)
 # reduce_scatter_meshchunk_concur: MeshChunkConcur 模板（槽位寻址/scratch乘数/线程数/带宽分流）UT。
 add_subdirectory(reduce_scatter_meshchunk_concur)
+# all_gather_mesh_1d_detour: AllGather/ReduceScatter ZAxisDetour CalcRes/SetchannelsPerRank 单 rank 零通道放行 /
+# 多 rank 零通道拦截 UT。通道申请返回空集，直接命中放行/拦截分支。
+add_subdirectory(all_gather_mesh_1d_detour)
 add_subdirectory(alltoall_aiv)
 # alltoall_urma_aiv: AIV直驱URMA AllToAllV kernel（Mesh1D）的 CPU 桩级覆盖，重点是奇偶rankSize分轮
 # 配对全集性、核间对端均分(remainder)与空闲核旁路、notify 1/2 双值协议多轮清零复用推进（调度器死锁
