@@ -296,7 +296,7 @@ REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V, CcuSchedReduceScatterVSoleMesh, InsV2ReduceScatterVSoleExecutor,
     TopoMatchOneLevel, CcuTempReduceScatterVMesh1DMem2Mem);
 REGISTER_ALG_ATTRS(
-    CcuSchedReduceScatterVSoleMesh, topo.maxSupportRankSize = CCU_SCHED_MAX_RANK_SIZE; topo.maxTopoLevelNum = 1;
+    CcuSchedReduceScatterVSoleMesh, topo.maxTopoLevelNum = 1;
     topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS; topo.isSupportLevel0PcieMix = true;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* t) -> bool {
         if (t->level2UbRtp) {
