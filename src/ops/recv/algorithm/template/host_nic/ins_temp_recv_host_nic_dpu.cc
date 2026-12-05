@@ -162,6 +162,7 @@ HcclResult InsTempRecvHostNicDpu::DPUKernelRun(
             CHK_RET(HcommChannelDrainOnThreadWithCompat(0, channels.at(rankIdx)[0].handle));
         }
     }
+    CHK_RET(static_cast<HcclResult>(HcommFenceOnThread(0)));
 #endif
     return HCCL_SUCCESS;
 }

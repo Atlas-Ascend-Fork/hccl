@@ -163,7 +163,7 @@ HcclResult DpuBatchTransfer(std::vector<DpuTransferCtx>& pairs)
             CHK_RET(HcommChannelDrainOnThreadWithCompat(0, p.rxCh->handle));
         }
     }
-    CHK_RET(static_cast<HcclResult>(HcommFenceOnThread(0)));
+
     for (auto& p : pairs) {
         if (p.hasRecv()) {
             for (u32 i = 0; i < p.rxSrcSlices.size(); i++) {
@@ -172,6 +172,7 @@ HcclResult DpuBatchTransfer(std::vector<DpuTransferCtx>& pairs)
             }
         }
     }
+    CHK_RET(static_cast<HcclResult>(HcommFenceOnThread(0)));
 #endif
     return HCCL_SUCCESS;
 }
