@@ -8,27 +8,67 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""Wheel packaging entry for hccl4py."""
+"""Wheel packaging entry for hccl4py.
 
+Two build flavors:
+- default (source wheel, no compiler needed): the ctypes track only;
+  HCCL4PY_IMPL=auto keeps working with zero build dependencies.
+- ``--cython`` / ``BUILD_CYTHON=1``: also compiles the hot-track extension
+  from hccl4py/bindings/*.pyx. Requires Cython + a C++ toolchain; the
+  extension links no HCCL library (dlsym at runtime), so only the repo's
+  own headers are needed at build time — no CANN installation.
+"""
+
+import os
 import re
+import sys
 from pathlib import Path
 
 from setuptools import setup
 
+HERE = Path(__file__).resolve().parent
+
 
 def _version() -> str:
-    init = Path(__file__).resolve().parent / "hccl4py" / "__init__.py"
+    # Primary source: the _version module (dev-branch form). Fallback:
+    # literal __version__ in __init__ (upstream form).
+    vfile = HERE / "hccl4py" / "_version.py"
+    if vfile.is_file():
+        m = re.search(
+            r'^HCCL4PY_VERSION\s*=\s*[\'"]([^\'"]+)[\'"]',
+            vfile.read_text(encoding="utf-8"), re.M,
+        )
+        if m:
+            return m.group(1)
+    init = HERE / "hccl4py" / "__init__.py"
     m = re.search(r'^__version__\s*=\s*[\'"]([^\'"]+)[\'"]', init.read_text(encoding="utf-8"), re.M)
     if not m:
         raise RuntimeError(f"__version__ not found in {init}")
     return m.group(1)
 
 
+def _ext_modules():
+    if "--cython" not in sys.argv and not os.environ.get("BUILD_CYTHON"):
+        return []
+    sys.argv = [a for a in sys.argv if a != "--cython"]
+    from Cython.Build import cythonize
+
+    # Headers come from this repository only (include/hccl.h); the extension
+    # resolves libhccl.so at runtime via the loader, never at link time.
+    return cythonize(
+        [str(HERE / "hccl4py" / "bindings" / "ops.pyx")],
+        include_path=[str(HERE / "hccl4py" / "bindings")],
+        compiler_directives={"language_level": "3"},
+    )
+
+
 setup(
     name="hccl4py",
     version=_version(),
-    description="HCCL collective/P2P Python bindings (ctypes); requires hcomm4py",
-    packages=["hccl4py"],
+    description="HCCL collective/P2P Python bindings (ctypes + optional Cython hot track); requires hcomm4py",
+    packages=["hccl4py", "hccl4py.bindings"],
+    package_data={"hccl4py.bindings": ["*.pxd"]},
+    ext_modules=_ext_modules(),
     python_requires=">=3.8",
     # hcomm4py is delivered from cann/hcomm (same experimental tree). Install that
     # wheel first, or put hcomm/.../python on PYTHONPATH — not published on PyPI.
