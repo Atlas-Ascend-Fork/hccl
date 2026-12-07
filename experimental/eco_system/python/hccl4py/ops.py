@@ -14,6 +14,7 @@ import ctypes
 import threading
 from typing import Sequence
 from ._lib import get_hccl
+from ._buffer import resolve_buffer, apply_spec
 from .types import (
     HcclDataType,
     HcclReduceOp,
@@ -51,17 +52,36 @@ def _bind():
 def all_reduce(
     hccl_comm,
     send_buf,
-    recv_buf,
-    count: int,
+    recv_buf=None,
+    count: int = None,
     data_type: int = HcclDataType.FP32,
     reduce_op: int = HcclReduceOp.SUM,
     stream=None,
 ) -> int:
     """AllReduce: reduce then broadcast.
 
-    `count` is the element count (not bytes). Buffers are device pointers.
+    Buffers accept (a) torch_npu/torch tensors (count/dtype derived,
+    device memory stays in place — zero-copy), (b) raw device pointers
+    with explicit ``count``/``data_type``. When tensors are passed,
+    ``recv_buf=None`` means in-place (send == recv) and ``count``/
+    ``data_type`` may be omitted; passing them with conflicting values
+    raises ValueError rather than guessing.
+
+    `count` is the element count (not bytes).
     Returns HcclResult code (0 on success); non-zero raises HcclError via check().
     """
+    spec = resolve_buffer(send_buf)
+    if spec is not None:
+        spec_recv = resolve_buffer(recv_buf) if recv_buf is not None else None
+        send_buf, recv_buf, count, data_type = apply_spec(
+            send_buf, recv_buf, count, data_type, spec, spec_recv
+        )
+        if recv_buf is None:
+            recv_buf = send_buf
+    if count is None:
+        raise TypeError(
+            "count is required for raw-pointer buffers (tensors derive it)"
+        )
     count = require_u64("count", count)
     data_type = _require_data_type(data_type)
     reduce_op = _require_reduce_op(reduce_op)
