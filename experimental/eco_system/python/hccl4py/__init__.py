@@ -45,6 +45,9 @@ from hcomm4py.comm import (
     comm_destroy,
     init_rank_config,
     Comm,
+    group_start,
+    group_end,
+    group,
 )
 from .ops import (
     all_reduce,
@@ -88,6 +91,9 @@ __all__ = [
     "comm_destroy",
     "init_rank_config",
     "Comm",
+    "group_start",
+    "group_end",
+    "group",
     "all_reduce",
     "reduce",
     "broadcast",
