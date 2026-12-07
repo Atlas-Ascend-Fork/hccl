@@ -67,7 +67,7 @@ setup(
     version=_version(),
     description="HCCL collective/P2P Python bindings (ctypes + optional Cython hot track); requires hcomm4py",
     packages=["hccl4py", "hccl4py.bindings"],
-    package_data={"hccl4py.bindings": ["*.pxd"]},
+    package_data={"hccl4py": ["py.typed"], "hccl4py.bindings": ["*.pxd"]},
     ext_modules=_ext_modules(),
     python_requires=">=3.8",
     # hcomm4py is delivered from cann/hcomm (same experimental tree). Install that
