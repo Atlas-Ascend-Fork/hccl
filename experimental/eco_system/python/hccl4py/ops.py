@@ -54,7 +54,7 @@ def all_reduce(
     send_buf,
     recv_buf=None,
     count: int = None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     reduce_op: int = HcclReduceOp.SUM,
     stream=None,
 ) -> int:
@@ -83,7 +83,7 @@ def all_reduce(
             "count is required for raw-pointer buffers (tensors derive it)"
         )
     count = require_u64("count", count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     reduce_op = _require_reduce_op(reduce_op)
     send = _as_ptr(send_buf)
     recv = _as_ptr(recv_buf)
@@ -108,7 +108,7 @@ def reduce(
     send_buf,
     recv_buf=None,
     count: int = None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     reduce_op: int = HcclReduceOp.SUM,
     root: int = 0,
     stream=None,
@@ -120,12 +120,12 @@ def reduce(
         send_buf, recv_buf, count, data_type = apply_spec(
             send_buf, recv_buf, count, data_type, spec, spec_recv
         )
-        if recv_buf is None:
-            recv_buf = send_buf
+    if recv_buf is None:
+        raise ValueError("reduce requires an explicit recv buffer (in-place is not supported)")
     if count is None:
         raise TypeError("count is required for raw-pointer buffers (tensors derive it)")
     count = require_u64("count", count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     reduce_op = _require_reduce_op(reduce_op)
     root = require_u32("root", root)
     send = _as_ptr(send_buf)
@@ -147,7 +147,7 @@ def reduce(
     return int(code)
 
 
-def broadcast(hccl_comm, buf, count: int = None, data_type: int = HcclDataType.FP32, root: int = 0, stream=None) -> int:
+def broadcast(hccl_comm, buf, count: int = None, data_type: int = None, root: int = 0, stream=None) -> int:
     """Broadcast `buf` from `root`. `count` is element count.
 
     `buf` accepts a torch_npu/torch tensor (count/dtype derived) or a raw
@@ -159,7 +159,7 @@ def broadcast(hccl_comm, buf, count: int = None, data_type: int = HcclDataType.F
     if count is None:
         raise TypeError("count is required for raw-pointer buffers (tensors derive it)")
     count = require_u64("count", count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     root = require_u32("root", root)
     buf = _as_ptr(buf)
     hccl_comm = _as_comm(hccl_comm)
@@ -177,7 +177,7 @@ def broadcast(hccl_comm, buf, count: int = None, data_type: int = HcclDataType.F
     return int(code)
 
 
-def all_gather(hccl_comm, send_buf, recv_buf=None, send_count: int = None, data_type: int = HcclDataType.FP32, stream=None) -> int:
+def all_gather(hccl_comm, send_buf, recv_buf=None, send_count: int = None, data_type: int = None, stream=None) -> int:
     """AllGather. `send_count` is per-rank element count; recv holds nranks * send_count."""
     spec = resolve_buffer(send_buf)
     if spec is not None:
@@ -185,12 +185,15 @@ def all_gather(hccl_comm, send_buf, recv_buf=None, send_count: int = None, data_
         send_buf, recv_buf, send_count, data_type = apply_spec(
             send_buf, recv_buf, send_count, data_type, spec, spec_recv
         )
-        if recv_buf is None:
-            recv_buf = send_buf
+    if recv_buf is None:
+        raise ValueError(
+            "all_gather requires an explicit recv buffer (output is nranks-sized; "
+            "in-place is not supported)"
+        )
     if send_count is None:
         raise TypeError("send_count is required for raw-pointer buffers (tensors derive it)")
     send_count = require_u64("send_count", send_count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     send = _as_ptr(send_buf)
     recv = _as_ptr(recv_buf)
     hccl_comm = _as_comm(hccl_comm)
@@ -215,7 +218,7 @@ def all_gather_v(
     recv_buf=None,
     recv_counts=None,
     recv_displs=None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     stream=None,
 ) -> int:
     """AllGatherV with per-rank recv counts/displacements (host uint64 arrays).
@@ -230,7 +233,7 @@ def all_gather_v(
     if send_count is None:
         raise TypeError("send_count is required for raw-pointer buffers")
     send_count = require_u64("send_count", send_count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     if recv_counts is None or recv_displs is None:
         raise ValueError("recv_counts and recv_displs must not be None")
     send = _as_ptr(send_buf)
@@ -259,7 +262,7 @@ def scatter(
     send_buf,
     recv_buf=None,
     recv_count: int = None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     root: int = 0,
     stream=None,
 ) -> int:
@@ -270,12 +273,15 @@ def scatter(
         send_buf, recv_buf, recv_count, data_type = apply_spec(
             send_buf, recv_buf, recv_count, data_type, spec, spec_recv
         )
-        if recv_buf is None:
-            recv_buf = send_buf
+    if recv_buf is None:
+        raise ValueError(
+            "scatter requires an explicit recv buffer (output is nranks-sized; "
+            "in-place is not supported)"
+        )
     if recv_count is None:
         raise TypeError("recv_count is required for raw-pointer buffers (tensors derive it)")
     recv_count = require_u64("recv_count", recv_count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     root = require_u32("root", root)
     send = _as_ptr(send_buf)
     recv = _as_ptr(recv_buf)
@@ -300,7 +306,7 @@ def reduce_scatter(
     send_buf,
     recv_buf=None,
     recv_count: int = None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     reduce_op: int = HcclReduceOp.SUM,
     stream=None,
 ) -> int:
@@ -311,12 +317,15 @@ def reduce_scatter(
         send_buf, recv_buf, recv_count, data_type = apply_spec(
             send_buf, recv_buf, recv_count, data_type, spec, spec_recv
         )
-        if recv_buf is None:
-            recv_buf = send_buf
+    if recv_buf is None:
+        raise ValueError(
+            "reduce_scatter requires an explicit recv buffer (output is nranks-sized; "
+            "in-place is not supported)"
+        )
     if recv_count is None:
         raise TypeError("recv_count is required for raw-pointer buffers (tensors derive it)")
     recv_count = require_u64("recv_count", recv_count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     reduce_op = _require_reduce_op(reduce_op)
     send = _as_ptr(send_buf)
     recv = _as_ptr(recv_buf)
@@ -343,7 +352,7 @@ def reduce_scatter_v(
     send_displs,
     recv_buf,
     recv_count: int = None,
-    data_type: int = HcclDataType.FP32,
+    data_type: int = None,
     reduce_op: int = HcclReduceOp.SUM,
     stream=None,
 ) -> int:
@@ -359,7 +368,7 @@ def reduce_scatter_v(
     if recv_count is None:
         raise TypeError("recv_count is required for raw-pointer buffers")
     recv_count = require_u64("recv_count", recv_count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     reduce_op = _require_reduce_op(reduce_op)
     if send_counts is None or send_displs is None:
         raise ValueError("send_counts and send_displs must not be None")
@@ -546,7 +555,7 @@ def send(hccl_comm, send_buf, count: int = None, data_type: int = None, dest_ran
     if count is None or data_type is None:
         raise TypeError("count/data_type required for raw-pointer buffers")
     count = require_u64("count", count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     dest_rank = require_u32("dest_rank", dest_rank)
     send = _as_ptr(send_buf)
     hccl_comm = _as_comm(hccl_comm)
@@ -572,7 +581,7 @@ def recv(hccl_comm, recv_buf, count: int = None, data_type: int = None, src_rank
     if count is None or data_type is None:
         raise TypeError("count/data_type required for raw-pointer buffers")
     count = require_u64("count", count)
-    data_type = _require_data_type(data_type)
+    data_type = _require_data_type(HcclDataType.FP32 if data_type is None else data_type)
     src_rank = require_u32("src_rank", src_rank)
     recv = _as_ptr(recv_buf)
     hccl_comm = _as_comm(hccl_comm)

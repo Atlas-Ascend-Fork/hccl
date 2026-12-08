@@ -71,16 +71,20 @@ class _Records:
 
         so.stub_last_call.restype = ctypes.POINTER(_Call)
         self.call = so.stub_last_call().contents
-        so.stub_fail_mode.restype = ctypes.c_int
-        so.stub_fail_mode = 0
+        # C globals are read via in_dll; plain attribute assignment on a
+        # CDLL object only writes the Python __dict__ and never touches
+        # the library.
+        self.fail_mode_ptr = ctypes.c_int.in_dll(so, "stub_fail_mode")
+        self.group_depth = ctypes.c_int.in_dll(so, "g_stub_group_depth")
+        self.counts = (ctypes.c_uint64 * 8).in_dll(so, "g_stub_counts")
 
     @property
     def fail_mode(self):
-        return 0
+        return self.fail_mode_ptr.value
 
     @fail_mode.setter
     def fail_mode(self, v):
-        pass
+        self.fail_mode_ptr.value = v
 
 
 class TestStubMarshalling(unittest.TestCase):
@@ -139,15 +143,15 @@ class TestStubMarshalling(unittest.TestCase):
         # Domain calls go through hcomm4py with the same stub override.
         root = self.h4.get_root_info()
         raw = bytes(root.internal)
-        self.assertEqual(len(raw), 128)
+        self.assertEqual(len(raw), int(self.h4.HCCL_ROOT_INFO_BYTES))
         self.assertTrue(all(b == 0xAB for b in raw))
 
     def test_group_depth_roundtrip(self):
-        self.so.g_stub_group_depth = 0
+        self.rec.group_depth.value = 0
         self.h4.group_start()
-        self.assertEqual(self.so.g_stub_group_depth, 1)
+        self.assertEqual(self.rec.group_depth.value, 1)
         self.h4.group_end()
-        self.assertEqual(self.so.g_stub_group_depth, 0)
+        self.assertEqual(self.rec.group_depth.value, 0)
 
     def test_batch_send_recv_item_layout(self):
         # The struct array is the classic marshalling bug site: build one
@@ -160,14 +164,11 @@ class TestStubMarshalling(unittest.TestCase):
             4,              # FP32
             9,
         )
-        arr_type = type(item) * 1
-        arr = arr_type(item)
-        ptr = ctypes.addressof(arr)
-        self.h4.ops.batch_send_recv(0xAB, ptr, 1, 0x60, stream=None) \
-            if hasattr(self.h4.ops, "batch_send_recv") else None
+        arr = (type(item) * 1)(item)
+        self.h4.ops.batch_send_recv(0xAB, arr, stream=0x60)
         # counts[0]=item count field, [1]=remoteRank, [2]=dataType, [3]=type
         self.assertEqual(
-            [self.so.g_stub_counts[i] for i in range(4)],
+            [self.rec.counts[i] for i in range(4)],
             [256, 9, 4, 0],
         )
 

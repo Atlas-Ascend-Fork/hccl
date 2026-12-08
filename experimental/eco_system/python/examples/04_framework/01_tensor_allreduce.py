@@ -28,8 +28,11 @@ import argparse
 import multiprocessing as mp
 import sys
 
-EXAMPLES_DIR = __file__.rsplit("/", 1)[0] if "/" in __file__ else __file__.rsplit("\\", 1)[0]
-sys.path.insert(0, EXAMPLES_DIR)
+import os
+
+_EXAMPLES_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _EXAMPLES_ROOT not in sys.path:
+    sys.path.insert(0, _EXAMPLES_ROOT)
 
 
 def _worker(rank, nranks, root_bytes, count, q):

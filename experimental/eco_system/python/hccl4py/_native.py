@@ -44,8 +44,8 @@ if _IMPL in ("auto", "cython"):
     except ImportError as exc:
         if _IMPL == "cython":
             raise RuntimeError(
-                "HCCL4PY_IMPL=cython but hccl4py.bindings._ops is not built; "
-                "run `make build` (or python setup.py build_ext --inplace) "
+                "HCCL4PY_IMPL=cython but hccl4py.bindings.ops is not built; "
+                "run `python setup.py build_ext --inplace --cython` "
                 f"first — import error was: {exc}"
             ) from exc
         ACTIVE_IMPL = "ctypes"

@@ -36,8 +36,11 @@ import multiprocessing as mp
 import sys
 from time import perf_counter
 
-EXAMPLES_DIR = __file__.rsplit("/", 1)[0] if "/" in __file__ else __file__.rsplit("\\", 1)[0]
-sys.path.insert(0, EXAMPLES_DIR)
+import os
+
+_EXAMPLES_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _EXAMPLES_ROOT not in sys.path:
+    sys.path.insert(0, _EXAMPLES_ROOT)
 
 from _acl_runtime import ensure_acl  # noqa: E402
 
@@ -79,7 +82,7 @@ def _worker(rank, nranks, root_bytes, ops, count, timings):
             raise RuntimeError("sync failed")
         t0 = perf_counter()
         for _ in range(ops):
-            h4.all_reduce(comm_arg, send_buf, count, fp32, 0, stream=stream)
+            h4.all_reduce(comm_arg, send_buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
         if acl.aclrtSynchronizeStream(stream) != 0:
             raise RuntimeError("sync failed")
         plain = perf_counter() - t0
@@ -90,16 +93,18 @@ def _worker(rank, nranks, root_bytes, ops, count, timings):
         t0 = perf_counter()
         with h4.group():
             for _ in range(ops):
-                h4.all_reduce(comm_arg, send_buf, count, fp32, 0, stream=stream)
+                h4.all_reduce(comm_arg, send_buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
         if acl.aclrtSynchronizeStream(stream) != 0:
             raise RuntimeError("sync failed")
         grouped = perf_counter() - t0
 
-        # Self-check: ops reductions of (1.0f * nranks) per element.
+        # Self-check: in-place AllReduce(SUM) applied k times to a buffer
+        # initialized with 1.0f yields nranks**k per element (multiplicative
+        # accumulation). Plain and grouped runs share the buffer: 2*ops calls.
         back = (ctypes.c_float * count)()
         if acl.aclrtMemcpy(back, nbytes, send_buf, nbytes, ACL_MEMCPY_DEVICE_TO_HOST) != 0:
             raise RuntimeError("aclrtMemcpy D2H failed")
-        expected = float(ops * nranks)
+        expected = float(nranks) ** (2 * ops)
         got = float(back[0])
         if abs(got - expected) > 1e-3:
             raise RuntimeError(f"wrong result: got {got:.1f}, want {expected:.1f}")

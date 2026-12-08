@@ -16,7 +16,7 @@ ctypes track), pass through, and let ``except? -1`` turn error codes into
 Python exceptions. Mirrors the calling convention of hccl4py._bindings so
 ops.py can dispatch to either track unchanged.
 
-This module is compiled by setup.py into ``hccl4py.bindings._ops``. The
+This module is compiled by setup.py into ``hccl4py.bindings.ops``. The
 ctypes track (hccl4py/_bindings.py) remains the fallback when no compiled
 extension is present — see hccl4py/_native.py.
 """

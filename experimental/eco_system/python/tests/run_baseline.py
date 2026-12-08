@@ -35,8 +35,13 @@ import multiprocessing as mp
 import sys
 from time import perf_counter
 
-HERE = __file__.rsplit("/", 1)[0] if "/" in __file__ else __file__.rsplit("\\", 1)[0]
-sys.path.insert(0, HERE)
+import os
+
+_TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+_EXAMPLES_ROOT = os.path.abspath(os.path.join(_TESTS_DIR, "..", "examples"))
+for _p in (_TESTS_DIR, _EXAMPLES_ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from _platform import detect_chip  # noqa: E402
 
@@ -88,12 +93,12 @@ def _worker(rank, ranks, root_bytes, result_q):
             count = nbytes // 4
             sync()
             for _ in range(2):  # warmup
-                h4.all_reduce(handle, buf, count, fp32, 0, stream=stream)
+                h4.all_reduce(handle, buf, recv_buf=buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
             sync()
             times = []
             for _ in range(5):
                 t0 = perf_counter()
-                h4.all_reduce(handle, buf, count, fp32, 0, stream=stream)
+                h4.all_reduce(handle, buf, recv_buf=buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
                 sync()
                 times.append(perf_counter() - t0)
             grid[f"{nbytes}"] = round(sorted(times)[2] * 1e6, 2)  # median us
@@ -103,7 +108,7 @@ def _worker(rank, ranks, root_bytes, result_q):
         sync()
         t0 = perf_counter()
         for _ in range(LOOP_OPS):
-            h4.all_reduce(handle, buf, count, fp32, 0, stream=stream)
+            h4.all_reduce(handle, buf, recv_buf=buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
         sync()
         loop_us = round((perf_counter() - t0) / LOOP_OPS * 1e6, 2)
 
@@ -112,7 +117,7 @@ def _worker(rank, ranks, root_bytes, result_q):
         sync()
         t0 = perf_counter()
         for _ in range(GROUP_OPS):
-            h4.all_reduce(handle, buf, count, fp32, 0, stream=stream)
+            h4.all_reduce(handle, buf, recv_buf=buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
         sync()
         plain_us = (perf_counter() - t0) / GROUP_OPS * 1e6
 
@@ -120,16 +125,18 @@ def _worker(rank, ranks, root_bytes, result_q):
         t0 = perf_counter()
         with h4.group():
             for _ in range(GROUP_OPS):
-                h4.all_reduce(handle, buf, count, fp32, 0, stream=stream)
+                h4.all_reduce(handle, buf, recv_buf=buf, count=count, data_type=fp32, reduce_op=0, stream=stream)
         sync()
         grouped_us = (perf_counter() - t0) / GROUP_OPS * 1e6
 
-        # Correctness of the grouped run: GROUP_OPS * ranks per element.
+        # Correctness: in-place AllReduce(SUM) over a 1.0-initialized buffer
+        # is multiplicative — k calls yield ranks**k. Reset the buffer
+        # before the group face so the count is exactly 2*GROUP_OPS.
         back = (ctypes.c_float * count)()
         if acl.aclrtMemcpy(back, GROUP_BYTES, buf, GROUP_BYTES, 2) != 0:
             raise RuntimeError("D2H failed")
-        expected = float(GROUP_OPS * ranks)
-        if abs(float(back[0]) - expected) > 1e-3:
+        expected = float(ranks) ** (2 * GROUP_OPS)
+        if abs(float(back[0]) - expected) > 1e-3 * expected:
             raise RuntimeError(f"group result wrong: {back[0]} != {expected}")
 
         result_q.put({

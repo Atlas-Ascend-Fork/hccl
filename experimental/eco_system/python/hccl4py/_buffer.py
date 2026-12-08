@@ -55,7 +55,7 @@ def _torch_dtype_map():
         torch.int64: HcclDataType.INT64,
         torch.uint8: HcclDataType.UINT8,
         torch.float16: HcclDataType.FP16,
-        torch.bfloat16: HcclDataType.BF16,
+        torch.bfloat16: HcclDataType.BFP16,
         torch.float32: HcclDataType.FP32,
         torch.float64: HcclDataType.RESERVED,  # explicitly unsupported below
         torch.bool: HcclDataType.RESERVED,
@@ -140,11 +140,14 @@ def _from_dlpack_capsule(capsule) -> BufferSpec:
     class _DLDataType(_ct.Structure):
         _fields_ = [("code", _ct.c_uint8), ("bits", _ct.c_uint8), ("lanes", _ct.c_uint16)]
 
+    # Field order per official dlpack.h: data, device, ndim, dtype,
+    # shape, strides, byte_offset — dtype sits right after ndim.
     class _DLTensor(_ct.Structure):
         _fields_ = [
             ("data", _ct.c_void_p),
             ("device", _DLDevice),
             ("ndim", _ct.c_int),
+            ("dtype", _DLDataType),
             ("shape", _ct.POINTER(_ct.c_int64)),
             ("strides", _ct.POINTER(_ct.c_int64)),
             ("byte_offset", _ct.c_uint64),
@@ -173,53 +176,30 @@ def _from_dlpack_capsule(capsule) -> BufferSpec:
     if count <= 0:
         raise ValueError(f"DLPack buffer is empty ({count} elements)")
     # dtype code: 0=int(Signed), 1=uint, 2=float; 6=bfloat (DLPack >=0.8)
-    code, bits = t.dtype_code if hasattr(t, "dtype_code") else (None, None)
+    code, bits = t.dtype.code, t.dtype.bits
+    value = _DLPACK_DTYPE_MAP.get((code, bits))
+    if value is None:
+        raise TypeError(f"unsupported DLPack dtype: code={code} bits={bits}")
     return BufferSpec(
         int(t.data or 0) + int(t.byte_offset),
         count,
-        _dlpack_dtype_value(m),
+        value,
     )
 
 
-def _dlpack_dtype_value(m) -> int:
-    import ctypes as _ct
-
-    class _DLDataType(_ct.Structure):
-        _fields_ = [("code", _ct.c_uint8), ("bits", _ct.c_uint8), ("lanes", _ct.c_uint16)]
-
-    class _DLTensor(_ct.Structure):
-        _fields_ = [
-            ("data", _ct.c_void_p),
-            ("device_type", _ct.c_int),
-            ("device_id", _ct.c_int),
-            ("ndim", _ct.c_int),
-            ("shape", _ct.POINTER(_ct.c_int64)),
-            ("strides", _ct.POINTER(_ct.c_int64)),
-            ("byte_offset", _ct.c_uint64),
-            ("dtype", _DLDataType),
-        ]
-
-    t = _ct.cast(_ct.byref(m, 0), _ct.POINTER(_DLTensor)).contents
-    code, bits = t.dtype.code, t.dtype.bits
-    if (code, bits) == (2, 16):
-        return int(HcclDataType.FP16)
-    if (code, bits) == (2, 32):
-        return int(HcclDataType.FP32)
-    if (code, bits) == (6, 16):
-        return int(HcclDataType.BF16)
-    if (code, bits) == (0, 8):
-        return int(HcclDataType.INT8)
-    if (code, bits) == (0, 16):
-        return int(HcclDataType.INT16)
-    if (code, bits) == (0, 32):
-        return int(HcclDataType.INT32)
-    if (code, bits) == (0, 64):
-        return int(HcclDataType.INT64)
-    if (code, bits) == (1, 8):
-        return int(HcclDataType.UINT8)
-    if (code, bits) == (1, 64):
-        return int(HcclDataType.UINT64)
-    raise TypeError(f"unsupported DLPack dtype: code={code} bits={bits}")
+# (code, bits) -> HcclDataType value. Codes: 0=int(Signed), 1=uint,
+# 2=float, 6=bfloat (DLPack >= 0.8).
+_DLPACK_DTYPE_MAP = {
+    (2, 16): int(HcclDataType.FP16),
+    (2, 32): int(HcclDataType.FP32),
+    (6, 16): int(HcclDataType.BFP16),
+    (0, 8): int(HcclDataType.INT8),
+    (0, 16): int(HcclDataType.INT16),
+    (0, 32): int(HcclDataType.INT32),
+    (0, 64): int(HcclDataType.INT64),
+    (1, 8): int(HcclDataType.UINT8),
+    (1, 64): int(HcclDataType.UINT64),
+}
 
 
 def resolve_buffer(buf) -> Optional[BufferSpec]:
@@ -247,11 +227,13 @@ def apply_spec(send_buf, recv_buf, count, data_type, spec, spec_recv=None):
     """Blend resolved specs into explicit arguments.
 
     Rules (the two-source conflict contract):
-    - a spec fills count/dtype only when the caller left them default;
+    - a spec fills count/dtype only when the caller left them unset;
     - if the caller *did* pass count/dtype and they disagree with the
       tensor, that is a user error we surface instead of silently
       preferring one side;
-    - recv defaults to send's spec (in-place style) when spec_recv is None.
+    - ``recv_buf is None`` means in-place (recv falls back to send's ptr);
+      an explicit raw-pointer recv is passed through untouched — it is
+      never replaced by the send spec.
     """
     if spec is None:
         return send_buf, recv_buf, count, data_type
@@ -263,8 +245,13 @@ def apply_spec(send_buf, recv_buf, count, data_type, spec, spec_recv=None):
         raise ValueError(
             f"data_type={data_type} conflicts with buffer dtype value {spec.dtype_value}"
         )
-    rs = spec_recv or spec
-    return spec.ptr, rs.ptr, spec.count, spec.dtype_value
+    if recv_buf is None:
+        recv_ptr = spec_recv.ptr if spec_recv is not None else spec.ptr
+    elif spec_recv is not None:
+        recv_ptr = spec_recv.ptr
+    else:
+        recv_ptr = recv_buf  # explicit raw pointer: keep as given
+    return spec.ptr, recv_ptr, spec.count, spec.dtype_value
 
 
 __all__ = ["BufferSpec", "resolve_buffer", "apply_spec"]

@@ -52,12 +52,22 @@ def _ext_modules():
         return []
     sys.argv = [a for a in sys.argv if a != "--cython"]
     from Cython.Build import cythonize
+    from setuptools import Extension
 
-    # Headers come from this repository only (include/hccl.h); the extension
-    # resolves libhccl.so at runtime via the loader, never at link time.
+    # cdef extern from "hccl.h" generates compile-time includes AND link-time
+    # symbol references — this is a real link, not runtime dlsym. The build
+    # needs this repo's headers on the include path; linking against
+    # libhccl is expected to come from the CANN toolkit (set
+    # HCCL4PY_HCCL_LIB_DIR or add -L via CFLAGS/LDFLAGS if needed).
     return cythonize(
-        [str(HERE / "hccl4py" / "bindings" / "ops.pyx")],
-        include_path=[str(HERE / "hccl4py" / "bindings")],
+        [
+            Extension(
+                "hccl4py.bindings.ops",
+                [str(HERE / "hccl4py" / "bindings" / "ops.pyx")],
+                include_dirs=[str(HERE / "hccl4py" / "bindings"),
+                              str(HERE.parents[2] / "include")],
+            )
+        ],
         compiler_directives={"language_level": "3"},
     )
 

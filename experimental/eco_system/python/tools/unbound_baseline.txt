@@ -1,5 +1,4 @@
 HcclAlltoAllVC
-HcclBatchSendRecv
 HcclCommActivateCommMemory
 HcclCommDeactivateCommMemory
 HcclCommGetHandleWithName

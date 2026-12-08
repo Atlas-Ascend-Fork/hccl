@@ -123,15 +123,23 @@ def main() -> int:
         print("[FATAL] no headers found; pass --repo-root")
         return 2
 
-    missing = sorted(header_symbols - set(registered))      # in header, not bound
+    # Entries with a symbol override bind a differently-named real symbol
+    # (e.g. send_recv -> HcclBatchSendRecv) or a static-inline helper
+    # (HcclCommConfigInit). Reconcile against the override target so the
+    # real symbol leaves the missing list instead of hiding in the baseline.
+    overridden_targets = {
+        item["symbol"] for item in registered.values()
+        if item.get("symbol") and item["symbol"] not in ("", "static-inline")
+    }
+    missing = sorted(
+        header_symbols - set(registered) - overridden_targets
+    )  # in header, not bound
     stale = sorted(set(registered) - header_symbols)        # bound, not in header
-    # Entries with a symbol override are reconciled against that override
-    # (e.g. static-inline helpers, or wrappers over differently-named symbols).
-    overridden = {
+    overridden_names = {
         name for name, item in registered.items()
         if item.get("symbol") and item["symbol"] not in ("", name)
     }
-    stale = [s for s in stale if s not in overridden]
+    stale = [s for s in stale if s not in overridden_names]
     ok = sorted((header_symbols & set(registered)) | (set(registered) - set(missing) - set(stale)))
 
     print(f"headers scanned : {[str(p) for p in header_files]}")
