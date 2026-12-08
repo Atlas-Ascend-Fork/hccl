@@ -8,3 +8,7 @@ build/
 tests/c_allreduce_bench
 tests/*.out
 *.out
+# cython generated C sources (built from .pyx, never edited)
+hccl4py/bindings/ops.c
+# stub build artifact
+tests/stub/libstub_hccl.so
