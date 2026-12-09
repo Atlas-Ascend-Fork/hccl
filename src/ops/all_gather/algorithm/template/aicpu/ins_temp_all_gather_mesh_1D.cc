@@ -61,7 +61,7 @@ std::vector<CostModelParam> InsTempAllGatherMesh1D::CalcCostCoeff(CalcCostCoeffP
 InsTempAllGatherMesh1D::InsTempAllGatherMesh1D(
     const OpParam& param, const u32 rankId, const std::vector<std::vector<u32>>& subCommRanks)
     : InsAlgTemplateBase(param, rankId, subCommRanks),
-      isConcurrent_(std::string(param.algName) == "AicpuAllGatherConcurMeshNHR"),
+      isConcurrent_(std::string(param.algName) == "AicpuAllGatherConcurMeshMesh"),
       groupAicpuMesh_(std::string_view(param.algName) == "DpuAllGatherSequenceMeshNHR")
 {}
 InsTempAllGatherMesh1D::~InsTempAllGatherMesh1D() {}
