@@ -72,6 +72,8 @@ constexpr u64 RS_CCU_8P_MIN_DATA_SIZE = 64 * 1024 * 1024;
 // CLOS 单层组网下 Mesh/NHR 选路阈值，小数据量场景 Mesh 性能优于 NHR
 constexpr u64 RS_CCU_CLOS_MESH_SMALL_DATA_SIZE = 1024 * 1024;
 constexpr u64 RS_NDA_PIPELINE_MIN_DATA_SIZE = 4 * 1024 * 1024;
+constexpr u32 RS_NDA_NHR_MESH_MAX_RANK_SIZE = 8;
+constexpr u64 RS_NDA_NHR_MESH_MAX_TOTAL_DATA_SIZE = 16 * 1024 * 1024;
 
 constexpr u32 RS_CCU_MAX_RANK_SIZE = 64;
 constexpr u64 RS_2P_DETOUR_DATA_SIZE = 4 * 1024 * 1024;
@@ -744,6 +746,20 @@ SelectorStatus ReduceScatterAutoSelector::SelectNdaAlgo(
                     selectAlgName.c_str(), RS_NDA_PIPELINE_MIN_DATA_SIZE);
                 return SelectorStatus::MATCH;
             }
+        } else if (topoInfo->level0Topo == Level0Shape::CLOS) {
+            const u64 totalDataSize = dataSize * topoInfo->userRankSize;
+            // 两级 CLOS 缺少框间层级，NHR 落点依赖三级拓扑，统一回退 Mesh NDA。
+            const bool useMeshMeshNda = topoInfo->topoLevelNums < TOPO_LEVEL_NUM_3
+                                        || (topoInfo->userRankSize <= RS_NDA_NHR_MESH_MAX_RANK_SIZE
+                                            && totalDataSize <= RS_NDA_NHR_MESH_MAX_TOTAL_DATA_SIZE)
+                                        || IsDataTypeOrReduceTypeSpecial(opParam);
+            selectAlgName
+                = useMeshMeshNda ? "DpuReduceScatterSequenceMeshMeshNDA" : "DpuReduceScatterSequenceNHRMeshNDA";
+            HCCL_INFO(
+                "[ReduceScatterAutoSelector][%s] Algo match [%s], branch[level0-clos], userRankSize[%u], "
+                "dataSize[%llu], totalDataSize[%llu]",
+                __func__, selectAlgName.c_str(), topoInfo->userRankSize, dataSize, totalDataSize);
+            return SelectorStatus::MATCH;
         } else {
             selectAlgName = "DpuReduceScatterSequenceMeshMeshNDA";
             HCCL_INFO(

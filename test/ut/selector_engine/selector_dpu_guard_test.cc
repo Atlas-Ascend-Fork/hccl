@@ -17,11 +17,13 @@
 //   6. reduce_scatter_auto_selector.cc SelectNdaAlgo -> DpuReduceScatterPipeLineMeshNHRMeshNDA
 // 4 种特殊入参(INT64/UINT64/FP64/PROD) × 3 个算子都必须挡住 pipeline 算法;
 // 每个守护点另配一条非特殊入参对照, 证明拓扑与数据量前置条件成立(pipeline 可达)。
+// 纯 CLOS SelectNdaAlgo 分支另配阈值两侧与两级拓扑回退用例, 覆盖 AG/AR/RS 新增 NDA 选路。
 
 #include <string>
 
 #include <gtest/gtest.h>
 
+#include "all_gather_auto_selector.h"
 #include "all_reduce_auto_selector.h"
 #include "auto_selector_base.h"
 #include "reduce_auto_selector.h"
@@ -29,6 +31,7 @@
 #include "selector_deps_stub.h"
 
 namespace {
+using ops_hccl::AllGatherAutoSelector;
 using ops_hccl::AllReduceAutoSelector;
 using ops_hccl::AutoSelectorBase;
 using ops_hccl::Level0Shape;
@@ -36,6 +39,8 @@ using ops_hccl::OpParam;
 using ops_hccl::ReduceAutoSelector;
 using ops_hccl::ReduceScatterAutoSelector;
 using ops_hccl::SelectorStatus;
+using ops_hccl::TOPO_LEVEL_NUM_2;
+using ops_hccl::TOPO_LEVEL_NUM_3;
 using ops_hccl::TopoInfoWithNetLayerDetails;
 
 // DPU pipeline 分支的拓扑前置条件: 两级 MESH_1D_CLOS 且非 PCIE 混合
@@ -329,12 +334,12 @@ TEST(ReduceScatterDpuPipelineGuardTest, NonSpecialInputSelectsPipelineAlgo)
     EXPECT_EQ(algName, "DpuReduceScatterPipeLineMeshNHRMesh");
 }
 
-// CLOS：8/16 rank 且 <=64MB 走 MeshMesh，其余走 NHRMesh。
-TopoInfoWithNetLayerDetails MakeTwoLevelClosTopo(u32 rankSize)
+// CLOS NDA 选路默认构造三级拓扑；topoLevelNums=2 用例用于守护两级拓扑回退 Mesh 算法。
+TopoInfoWithNetLayerDetails MakeClosTopo(u32 rankSize, u32 topoLevelNums = TOPO_LEVEL_NUM_3)
 {
     TopoInfoWithNetLayerDetails topo{};
     topo.userRankSize = rankSize;
-    topo.topoLevelNums = 2;
+    topo.topoLevelNums = topoLevelNums;
     topo.level0Topo = Level0Shape::CLOS;
     topo.deviceNumPerModule = 8;
     // 实例尺寸乘积等于 rankSize，L0 实例数不是 1。
@@ -353,10 +358,289 @@ OpParam MakeClosParam(
     return param;
 }
 
+// ---------- 纯 CLOS SelectNdaAlgo 分支阈值与特殊入参守护 ----------
+TEST(AllGatherNdaClosTest, Rank8TotalDataAtThresholdSelectsMeshNhrNda)
+{
+    // given: FP16 单卡 1MB, 8 卡总量恰为 8MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLGATHER, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 8 * 1024 * 1024 / 8 / sizeof(u16);
+    AllGatherAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllGatherSequenceMeshNHRNDA");
+}
+
+TEST(AllGatherNdaClosTest, Rank8TotalDataBelowThresholdSelectsNhrNhrNda)
+{
+    // given: FP16 单卡数据量略小于 1MB, 8 卡总量小于 8MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLGATHER, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 8 * 1024 * 1024 / 8 / sizeof(u16) - 1;
+    AllGatherAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllGatherSequenceNHRNHRNDA");
+}
+
+TEST(AllGatherNdaClosTest, Rank16TotalDataAtThresholdSelectsMeshNhrNda)
+{
+    // given: FP16 单卡 2MB, 16 卡总量恰为 32MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLGATHER, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 32 * 1024 * 1024 / 16 / sizeof(u16);
+    AllGatherAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllGatherSequenceMeshNHRNDA");
+}
+
+TEST(AllGatherNdaClosTest, Rank16TotalDataBelowThresholdSelectsNhrNhrNda)
+{
+    // given: FP16 单卡数据量略小于 2MB, 16 卡总量小于 32MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLGATHER, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 32 * 1024 * 1024 / 16 / sizeof(u16) - 1;
+    AllGatherAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllGatherSequenceNHRNHRNDA");
+}
+
+TEST(AllReduceNdaClosTest, Rank16DataAtThresholdSelectsMeshNhrNda)
+{
+    // given: FP16 4M 元素恰为 8MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLREDUCE, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    AllReduceAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllReduceSequenceMeshNHRNDA");
+}
+
+TEST(AllReduceNdaClosTest, Rank16DataAboveThresholdSelectsNhrNhrNda)
+{
+    // given: FP16 数据量大于 8MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLREDUCE, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count += 1;
+    AllReduceAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllReduceSequenceNHRNHRNDA");
+}
+
+TEST(AllReduceNdaClosTest, RankAboveMaxSelectsNhrNhrNda)
+{
+    // given: 32 卡超过 Mesh 回退的最大卡数
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLREDUCE, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    AllReduceAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllReduceSequenceNHRNHRNDA");
+}
+
+TEST(AllReduceNdaClosTest, SpecialInputSelectsMeshNhrNda)
+{
+    // given: 32 卡超过卡数阈值, 但 INT64 特殊类型必须回退 Mesh NDA
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLREDUCE, HCCL_DATA_TYPE_INT64, HcclReduceOp::HCCL_REDUCE_SUM);
+    AllReduceAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllReduceSequenceMeshNHRNDA");
+}
+
+TEST(ReduceScatterNdaClosTest, Rank8TotalDataAtThresholdSelectsMeshMeshNda)
+{
+    // given: FP32 单卡 2MB, 8 卡总量恰为 16MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
+    OpParam param = MakeSpecialInputParam(
+        HcclCMDType::HCCL_CMD_REDUCE_SCATTER, HCCL_DATA_TYPE_FP32, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 16 * 1024 * 1024 / 8 / sizeof(u32);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMeshNDA");
+}
+
+TEST(ReduceScatterNdaClosTest, Rank8TotalDataAboveThresholdSelectsNhrMeshNda)
+{
+    // given: FP32 单卡数据量略大于 2MB, 8 卡总量大于 16MB
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
+    OpParam param = MakeSpecialInputParam(
+        HcclCMDType::HCCL_CMD_REDUCE_SCATTER, HCCL_DATA_TYPE_FP32, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 16 * 1024 * 1024 / 8 / sizeof(u32) + 1;
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceNHRMeshNDA");
+}
+
+TEST(AllGatherNdaClosTest, TwoLevelTopoSelectsMeshNhrNda)
+{
+    // given: 两级 CLOS 且总量低于 8MB, 若按三级拓扑阈值应走 NHRNHRNDA, 实际必须回退 Mesh NDA
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8, TOPO_LEVEL_NUM_2);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLGATHER, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    param.DataDes.count = 8 * 1024 * 1024 / 8 / sizeof(u16) - 1;
+    AllGatherAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllGatherSequenceMeshNHRNDA");
+}
+
+TEST(AllReduceNdaClosTest, TwoLevelTopoSelectsMeshNhrNda)
+{
+    // given: 两级 CLOS 且卡数/数据量超过 Mesh 回退阈值, 实际必须回退 Mesh NDA
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32, TOPO_LEVEL_NUM_2);
+    OpParam param
+        = MakeSpecialInputParam(HcclCMDType::HCCL_CMD_ALLREDUCE, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_SUM);
+    AllReduceAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuAllReduceSequenceMeshNHRNDA");
+}
+
+TEST(ReduceScatterNdaClosTest, TwoLevelTopoSelectsMeshMeshNda)
+{
+    // given: 两级 CLOS 且总量超过 16MB, 实际必须回退 Mesh Mesh NDA
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16, TOPO_LEVEL_NUM_2);
+    OpParam param = MakeSpecialInputParam(
+        HcclCMDType::HCCL_CMD_REDUCE_SCATTER, HCCL_DATA_TYPE_FP32, HcclReduceOp::HCCL_REDUCE_SUM);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMeshNDA");
+}
+
+TEST(ReduceScatterNdaClosTest, RankAboveMaxSelectsNhrMeshNda)
+{
+    // given: 16 卡超过 Mesh 回退的最大卡数
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param = MakeSpecialInputParam(
+        HcclCMDType::HCCL_CMD_REDUCE_SCATTER, HCCL_DATA_TYPE_FP32, HcclReduceOp::HCCL_REDUCE_SUM);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceNHRMeshNDA");
+}
+
+TEST(ReduceScatterNdaClosTest, SpecialInputSelectsMeshMeshNda)
+{
+    // given: 16 卡超过卡数阈值, 但 INT64 特殊类型必须回退 Mesh Mesh NDA
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    OpParam param = MakeSpecialInputParam(
+        HcclCMDType::HCCL_CMD_REDUCE_SCATTER, HCCL_DATA_TYPE_INT64, HcclReduceOp::HCCL_REDUCE_SUM);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    // when
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectNdaAlgo(&topo, param, {}, algName);
+
+    // then
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMeshNDA");
+}
+
 TEST(ReduceScatterDpuClosSelectTest, Rank8At64MbSelectsMeshMesh)
 {
     // 总量正好 64MB
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(8);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
     OpParam param = MakeClosParam((64ULL * 1024 * 1024) / (4 * 8));
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -371,7 +655,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank8At64MbSelectsMeshMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbSelectsNhrMesh)
 {
     // 总量超过 64MB 1 个元素
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(8);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
     OpParam param = MakeClosParam((64ULL * 1024 * 1024) / (4 * 8) + 1);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -386,7 +670,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbSelectsNhrMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank16SmallSelectsMeshMesh)
 {
     // 16 rank 小包
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(16);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
     OpParam param = MakeClosParam(512);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -401,7 +685,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank16SmallSelectsMeshMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank32SmallSelectsNhrMesh)
 {
     // >=32 rank 小包也走 NHRMesh
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(32);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
     OpParam param = MakeClosParam(512);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -416,7 +700,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32SmallSelectsNhrMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank32Int64FallsBackToMeshMesh)
 {
     // NHRMesh 不支持 64bit
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(32);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
     OpParam param = MakeClosParam(512, HCCL_DATA_TYPE_INT64, HcclReduceOp::HCCL_REDUCE_SUM);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -431,7 +715,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32Int64FallsBackToMeshMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank32ProdFallsBackToMeshMesh)
 {
     // NHRMesh 不支持 PROD
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(32);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
     OpParam param = MakeClosParam(512, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_PROD);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -446,7 +730,7 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32ProdFallsBackToMeshMesh)
 TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbFp64FallsBackToMeshMesh)
 {
     // rank8 超 64MB 本该走 NHRMesh，但 FP64 不支持，回退 MeshMesh
-    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(8);
+    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
     OpParam param
         = MakeClosParam((64ULL * 1024 * 1024) / (8 * 8) + 1, HCCL_DATA_TYPE_FP64, HcclReduceOp::HCCL_REDUCE_SUM);
     ReduceScatterAutoSelector selector;
