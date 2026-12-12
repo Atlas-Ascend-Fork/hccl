@@ -91,6 +91,33 @@ TEST_F(HostDpuFeatureNegotiationTest, SkipWhenNotHostDpuOnly)
     EXPECT_FALSE(ut::FeatureStubHasCtx(comm, ut::HOSTDPU_FEATURE_CAP_TAG));
 }
 
+/* ---------------- 逃生通道：dpu_negotiation=off 关闭协商（集合/P2P统一），特性位恒0 ---------------- */
+
+TEST_F(HostDpuFeatureNegotiationTest, SkipCollectiveWhenDpuNegotiationOff)
+{
+    TopoInfoWithNetLayerDetails topo;
+    SetupTopo(topo, true); // hostDPU组网 + A5(950)，其余门控均满足
+    HcclComm comm = FakeComm(0x1009);
+    g_featureStub.dpuNegotiationEnable = false;
+    ASSERT_EQ(NegotiateHostDpuFeatures(comm, HcclCMDType::HCCL_CMD_ALLREDUCE, nullptr, &topo), HCCL_SUCCESS);
+    EXPECT_EQ(topo.allDpuSupportFeatures, 0u);
+    EXPECT_EQ(g_negStub.gatherCnt, 0);
+    EXPECT_EQ(g_featureStub.checkFeatureCnt, 0);
+    EXPECT_FALSE(ut::FeatureStubHasCtx(comm, ut::HOSTDPU_FEATURE_CAP_TAG));
+}
+
+TEST_F(HostDpuFeatureNegotiationTest, SkipP2PWhenDpuNegotiationOff)
+{
+    TopoInfoWithNetLayerDetails topo;
+    SetupTopo(topo, true);
+    HcclComm comm = FakeComm(0x100a);
+    g_featureStub.dpuNegotiationEnable = false;
+    ASSERT_EQ(NegotiateHostDpuFeatures(comm, HcclCMDType::HCCL_CMD_SEND, nullptr, &topo), HCCL_SUCCESS);
+    EXPECT_EQ(topo.allDpuSupportFeatures, 0u);
+    EXPECT_EQ(g_featureStub.checkFeatureCnt, 0);
+    EXPECT_FALSE(ut::FeatureStubHasCtx(comm, ut::HOSTDPU_FEATURE_CAP_TAG));
+}
+
 TEST_F(HostDpuFeatureNegotiationTest, SkipWhenNotDev950)
 {
     TopoInfoWithNetLayerDetails topo;

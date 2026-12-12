@@ -114,11 +114,11 @@ SelectorStatus AutoSelectorBase::SelectHostDpuAlgo(
                 opParam.opExecuteConfig);
             return SelectorStatus::MATCH;
         }
-        HCCL_INFO("[Algo][AutoSelectorBase] SelectNdaAlgo not match, fallback to SelectDPUAlgo.");
+        HCCL_INFO("[Algo][AutoSelectorBase] SelectNdaAlgo not match, fallback to SelectNdrAlgo.");
     }
     opParam.opExecuteConfig = OpExecuteConfig::HOSTCPU;
     opParam.engine = CommEngine::COMM_ENGINE_CPU;
-    return SelectDPUAlgo(topoInfo, opParam, configAlgMap, selectAlgName);
+    return SelectNdrAlgo(topoInfo, opParam, configAlgMap, selectAlgName);
 }
 
 bool AutoSelectorBase::IsRollBackAiv(OpParam& opParam, TopoInfoWithNetLayerDetails* topoInfo)
@@ -234,7 +234,7 @@ SelectorStatus AutoSelectorBase::SelectAivAlgo(
     return SelectorStatus::NOT_MATCH;
 }
 
-SelectorStatus AutoSelectorBase::SelectDPUAlgo(
+SelectorStatus AutoSelectorBase::SelectNdrAlgo(
     const TopoInfoWithNetLayerDetails* topoInfo, const OpParam& opParam,
     const std::map<HcclCMDType, std::vector<HcclAlgoType>>& configAlgMap, std::string& selectAlgName) const
 {

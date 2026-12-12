@@ -17,6 +17,7 @@
 #include "comm_negotiation_c.h"
 #include "hcomm_primitives_dl.h"
 #include "stream_capture.h" // IsStreamInCaptureMode（独立编译单元，轻依赖，避免引入op_common.h重依赖）
+#include "alg_env_config.h"
 #include "log.h"
 
 namespace ops_hccl {
@@ -361,6 +362,12 @@ bool IsHostDpuP2POpType(HcclCMDType opType)
 HcclResult
 NegotiateHostDpuFeatures(HcclComm comm, HcclCMDType opType, aclrtStream opStream, TopoInfoWithNetLayerDetails* topoInfo)
 {
+    if (!GetExternalInputDpuNegotiationEnable()) {
+        topoInfo->allDpuSupportFeatures = 0;
+        HCCL_INFO("[NegotiateHostDpuFeatures] dpu_negotiation is off, skip negotiation, fallback to PROXY(non-inline "
+                  "reduce).");
+        return HCCL_SUCCESS;
+    }
     // 门控1/2/3：非hostDPU组网 / 非A5(950)及后续代际 / 协商子通信域（防递归主防线）
     if (!topoInfo->hostDpuOnly || !EqualToOrGreaterThan950(topoInfo->deviceType) || IsNegotiationComm(comm)) {
         return HCCL_SUCCESS;
