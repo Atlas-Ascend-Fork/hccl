@@ -347,6 +347,21 @@ TopoInfoWithNetLayerDetails MakeClosTopo(u32 rankSize, u32 topoLevelNums = TOPO_
     return topo;
 }
 
+// 2 层 CLOS 不满足 NHR 大流量分支（要求 3 层），统一回退 Mesh*。
+TopoInfoWithNetLayerDetails MakeTwoLevelClosTopo(u32 rankSize) { return MakeClosTopo(rankSize, TOPO_LEVEL_NUM_2); }
+
+// 3 层 CLOS：NHRNHR/NHRMesh 大流量分支要求 topoLevelNums >= 3。
+TopoInfoWithNetLayerDetails MakeThreeLevelClosTopo(u32 rankSize)
+{
+    TopoInfoWithNetLayerDetails topo{};
+    topo.userRankSize = rankSize;
+    topo.topoLevelNums = 3;
+    topo.level0Topo = Level0Shape::CLOS;
+    topo.deviceNumPerModule = 8;
+    topo.netLayerDetails.localNetInsSizeOfLayer = {rankSize / 4, 2, 2};
+    return topo;
+}
+
 OpParam MakeClosParam(
     u64 count, HcclDataType dataType = HCCL_DATA_TYPE_FP32, HcclReduceOp reduceType = HcclReduceOp::HCCL_REDUCE_SUM)
 {
@@ -654,9 +669,9 @@ TEST(ReduceScatterDpuClosSelectTest, Rank8At64MbSelectsMeshMesh)
 
 TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbSelectsNhrMesh)
 {
-    // 总量超过 64MB 1 个元素
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
-    OpParam param = MakeClosParam((64ULL * 1024 * 1024) / (4 * 8) + 1);
+    // 3 层 CLOS：单卡数据量超过 64MB
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(8);
+    OpParam param = MakeClosParam((64ULL * 1024 * 1024) / 4 + 1);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
 
@@ -669,8 +684,8 @@ TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbSelectsNhrMesh)
 
 TEST(ReduceScatterDpuClosSelectTest, Rank16SmallSelectsMeshMesh)
 {
-    // 16 rank 小包
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(16);
+    // 16 rank 小包（两级 CLOS 不满足 NHR 大流量分支，回退 Mesh）
+    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(16);
     OpParam param = MakeClosParam(512);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -684,8 +699,8 @@ TEST(ReduceScatterDpuClosSelectTest, Rank16SmallSelectsMeshMesh)
 
 TEST(ReduceScatterDpuClosSelectTest, Rank32SmallSelectsNhrMesh)
 {
-    // >=32 rank 小包也走 NHRMesh
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
+    // 3 层 CLOS：>=16 rank 小包也走 NHRMesh
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(32);
     OpParam param = MakeClosParam(512);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -697,10 +712,71 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32SmallSelectsNhrMesh)
     EXPECT_EQ(algName, "DpuReduceScatterSequenceNHRMesh");
 }
 
+TEST(ReduceScatterDpuClosSelectTest, Rank16SmallSelectsNhrMesh)
+{
+    // 3 层 CLOS：16 rank 是 rank 门槛的闭区间边界
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(16);
+    OpParam param = MakeClosParam(512);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectDPUAlgo(&topo, param, {}, algName);
+
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceNHRMesh");
+}
+
+TEST(ReduceScatterDpuClosSelectTest, Rank8SmallFallsBackToMeshMesh)
+{
+    // 3 层 CLOS，但 rank<16 且单卡数据量<64MB，不命中大流量分支
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(8);
+    OpParam param = MakeClosParam(512);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectDPUAlgo(&topo, param, {}, algName);
+
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMesh");
+}
+
+TEST(ReduceScatterDpuClosSelectTest, Rank32BigPacketPcieMixFallsBackToMeshMesh)
+{
+    // 3 层 CLOS 大流量，但 level0PcieMix 不进入 NHR 分支
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(32);
+    topo.level0PcieMix = true;
+    OpParam param = MakeClosParam((64ULL * 1024 * 1024) / 4 + 1);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectDPUAlgo(&topo, param, {}, algName);
+
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMesh");
+}
+
+TEST(ReduceScatterDpuClosSelectTest, Rank32BigPacketTwoLevelFallsBackToMeshMesh)
+{
+    // 大流量但只有 2 层，不命中 NHR 分支
+    TopoInfoWithNetLayerDetails topo = MakeTwoLevelClosTopo(32);
+    OpParam param = MakeClosParam((64ULL * 1024 * 1024) / 4 + 1);
+    ReduceScatterAutoSelector selector;
+    AutoSelectorBase& selectorBase = selector;
+
+    std::string algName;
+    SelectorStatus ret = selectorBase.SelectDPUAlgo(&topo, param, {}, algName);
+
+    EXPECT_EQ(ret, SelectorStatus::MATCH);
+    EXPECT_EQ(algName, "DpuReduceScatterSequenceMeshMesh");
+}
+
 TEST(ReduceScatterDpuClosSelectTest, Rank32Int64FallsBackToMeshMesh)
 {
-    // NHRMesh 不支持 64bit
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
+    // 3 层 CLOS 大流量，但 NHRMesh 不支持 64bit
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(32);
     OpParam param = MakeClosParam(512, HCCL_DATA_TYPE_INT64, HcclReduceOp::HCCL_REDUCE_SUM);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -714,8 +790,8 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32Int64FallsBackToMeshMesh)
 
 TEST(ReduceScatterDpuClosSelectTest, Rank32ProdFallsBackToMeshMesh)
 {
-    // NHRMesh 不支持 PROD
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(32);
+    // 3 层 CLOS 大流量，但 NHRMesh 不支持 PROD
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(32);
     OpParam param = MakeClosParam(512, HCCL_DATA_TYPE_FP16, HcclReduceOp::HCCL_REDUCE_PROD);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
@@ -729,10 +805,9 @@ TEST(ReduceScatterDpuClosSelectTest, Rank32ProdFallsBackToMeshMesh)
 
 TEST(ReduceScatterDpuClosSelectTest, Rank8Above64MbFp64FallsBackToMeshMesh)
 {
-    // rank8 超 64MB 本该走 NHRMesh，但 FP64 不支持，回退 MeshMesh
-    TopoInfoWithNetLayerDetails topo = MakeClosTopo(8);
-    OpParam param
-        = MakeClosParam((64ULL * 1024 * 1024) / (8 * 8) + 1, HCCL_DATA_TYPE_FP64, HcclReduceOp::HCCL_REDUCE_SUM);
+    // 3 层 CLOS 单卡超 64MB 本该走 NHRMesh，但 FP64 不支持，回退 MeshMesh
+    TopoInfoWithNetLayerDetails topo = MakeThreeLevelClosTopo(8);
+    OpParam param = MakeClosParam((64ULL * 1024 * 1024) / 8 + 1, HCCL_DATA_TYPE_FP64, HcclReduceOp::HCCL_REDUCE_SUM);
     ReduceScatterAutoSelector selector;
     AutoSelectorBase& selectorBase = selector;
 
