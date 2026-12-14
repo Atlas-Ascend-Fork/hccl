@@ -16,6 +16,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 #include <memory>
 #include <mutex>
 #include <cstdlib> // 包含getenv函数
@@ -2698,7 +2699,7 @@ HcclResult GetMainThreadInfo(HcclComm comm, const OpParam& param, ThreadHandle& 
 
 // 支持 NDA 的机型 mainboard id，取自 ACL_DEV_ATTR_MAINBOARD_ID
 constexpr s64 UBX_350L_MAINBOARD_ID = 0x44; // UBX(350L)
-constexpr s64 DAYU_MAINBOARD_ID = 0x48;     // 大禹
+const std::vector<s64> MAINBOARD_ID = {0x48};
 
 static HcclResult CheckNdaMainboardSupported(bool& isSupported)
 {
@@ -2720,33 +2721,10 @@ static HcclResult CheckNdaMainboardSupported(bool& isSupported)
         return HCCL_SUCCESS;
     }
     // 严格相等的正向判断: 未识别的机型一律不支持NDA
-    isSupported = (mainBoardId == UBX_350L_MAINBOARD_ID || mainBoardId == DAYU_MAINBOARD_ID);
+    isSupported = (mainBoardId == UBX_350L_MAINBOARD_ID || mainBoardId == MAINBOARD_ID[0]);
     HCCL_INFO(
         "[CheckNdaMainboardSupported] userDevId[%d] mainBoardId[0x%llx] isSupportNdaBoard[%d]", userDevId,
         static_cast<u64>(mainBoardId), static_cast<s32>(isSupported));
-    return HCCL_SUCCESS;
-}
-
-static HcclResult CheckDayuMainboard(bool& isDayu)
-{
-    isDayu = false;
-    s32 userDevId = 0;
-    aclError aclRet = aclrtGetDevice(&userDevId);
-    if (aclRet != ACL_SUCCESS) {
-        HCCL_WARNING("[CheckDayuMainboard] get current device failed, ret[%d]. treat as not dayu.", aclRet);
-        return HCCL_SUCCESS;
-    }
-    s64 mainBoardId = 0;
-    HcclResult ret = hcalrtGetDeviceInfo(static_cast<u32>(userDevId), ACL_DEV_ATTR_MAINBOARD_ID, mainBoardId, true);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_WARNING(
-            "[CheckDayuMainboard] get mainboard id failed, ret[%d], userDevId[%d]. treat as not dayu.", ret, userDevId);
-        return HCCL_SUCCESS;
-    }
-    isDayu = (mainBoardId == DAYU_MAINBOARD_ID);
-    HCCL_INFO(
-        "[CheckDayuMainboard] userDevId[%d] mainBoardId[0x%llx] isDayu[%d]", userDevId, static_cast<u64>(mainBoardId),
-        static_cast<s32>(isDayu));
     return HCCL_SUCCESS;
 }
 
@@ -5412,7 +5390,7 @@ HcclResult CheckSupportNda(const HcclComm comm, const TopoInfoWithNetLayerDetail
     bool isNdaBoard = false;
     CHK_RET(CheckNdaMainboardSupported(isNdaBoard));
     if (!isNdaBoard) {
-        HCCL_INFO("Not support NDA because mainboard id is neither 0x44(UBX 350L) nor 0x48(Dayu)");
+        HCCL_INFO("Not support NDA because mainboard id is neither 0x44(UBX 350L) nor 0x48");
         return HCCL_SUCCESS;
     }
 
@@ -5733,7 +5711,7 @@ static bool IsUbxAivSymAlg(const OpParam& param, uint32_t rankSize)
     }
 }
 
-static bool IsDayuSymMemAllowedOp(HcclCMDType opType)
+static bool IsTwoLevelClosSymMemAllowedOp(HcclCMDType opType)
 {
     switch (opType) {
         case HcclCMDType::HCCL_CMD_ALLGATHER:
@@ -5770,15 +5748,13 @@ HcclResult RefreshSymmetricMemory(OpParam& param, const TopoInfoWithNetLayerDeta
     bool symMemAllowedUBX = isUBX && (ubxAicpuTsAlgOk || ubxAivAlgOk);
     bool symMemAllowedServer = topoInfo->level0Topo == Level0Shape::MESH_1D
                                && param.engine == CommEngine::COMM_ENGINE_AICPU_TS && !topoInfo->level0PcieMix;
-    bool isDayu = false;
-    CHK_RET(CheckDayuMainboard(isDayu));
-    const bool symMemAllowedDayu = isDayu && param.engine == CommEngine::COMM_ENGINE_AICPU_TS
-                                   && !topoInfo->level0PcieMix && topoInfo->topoLevelNums <= TOPO_LEVEL_NUM_2
-                                   && IsEveryTopoLevelClos(topoInfo);
+    const bool symMemAllowedTwoLevelClos950
+        = EqualTo950(param.deviceType) && param.engine == CommEngine::COMM_ENGINE_AICPU_TS && !topoInfo->level0PcieMix
+          && topoInfo->topoLevelNums <= TOPO_LEVEL_NUM_2 && IsEveryTopoLevelClos(topoInfo);
     bool symMemAllowed = hcommVersion >= CANN_VERSION(9, 1, 0) && param.opMode == OpMode::OPBASE
-                         && (symMemAllowedUBX || symMemAllowedServer || symMemAllowedDayu)
+                         && (symMemAllowedUBX || symMemAllowedServer || symMemAllowedTwoLevelClos950)
                          && IsOpSymMemAllowed(param, topoInfo);
-    if (symMemAllowed && symMemAllowedDayu && !IsDayuSymMemAllowedOp(param.opType)) {
+    if (symMemAllowed && symMemAllowedTwoLevelClos950 && !IsTwoLevelClosSymMemAllowedOp(param.opType)) {
         symMemAllowed = false;
     }
 

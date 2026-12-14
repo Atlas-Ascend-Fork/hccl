@@ -25,7 +25,6 @@ int32_t currentDevice = 0;
 aclError getDeviceResult = ACL_SUCCESS;
 int64_t boardId = 0x48;
 unsigned boardQueries = 0;
-uint32_t queriedDevice = 0;
 class MultiLinkRefresh : public testing::Test {
 protected:
     void SetUp() override
@@ -36,11 +35,12 @@ protected:
         getDeviceResult = ACL_SUCCESS;
         boardId = 0x48;
         boardQueries = 0;
-        queriedDevice = 0;
         topo.level0Topo = Level0Shape::CLOS;
         SetClosTopoLevels(1);
         param.opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
         param.engine = CommEngine::COMM_ENGINE_AICPU_TS;
+        // 两级纯 CLOS 通道按算子入口落好的机型放行，默认按 950 构造
+        param.deviceType = HcclDevType::DEV_TYPE_950;
         param.opMode = OpMode::OPBASE;
         param.DataDes.dataType = HCCL_DATA_TYPE_FP32;
         param.reduceType = HCCL_REDUCE_SUM;
@@ -92,7 +92,6 @@ extern "C" aclError aclrtGetDeviceInfo(uint32_t device, aclrtDevAttr attr, int64
         return ACL_ERROR_INVALID_PARAM;
     }
     ++boardQueries;
-    queriedDevice = device;
     *id = boardId;
     return ACL_SUCCESS;
 }
@@ -152,40 +151,37 @@ TEST_F(MultiLinkRefresh, FinalAlgorithmMustRemainEligibleAfterWindowProbe)
     EXPECT_EQ(probes, 2U);
 }
 
-TEST_F(MultiLinkRefresh, CurrentDeviceQueryFailureClearsFlagBeforeBoardLookup)
+TEST_F(MultiLinkRefresh, NotAffectedByDeviceQueryState)
 {
+    // 刷新链路只按设备类型与组网放行：device 查询失败或当前 device 非 0 都不影响结果，
+    // 且全程不产生主板查询（boardQueries 保持 0）
     ASSERT_NO_FATAL_FAILURE(Preprobe());
     getDeviceResult = ACL_ERROR_INVALID_PARAM;
-    ExpectFlag(false);
+    ExpectFlag(true);
+    getDeviceResult = ACL_SUCCESS;
+    currentDevice = 3;
+    ExpectFlag(true);
     EXPECT_EQ(boardQueries, 0U);
     EXPECT_EQ(probes, 2U);
 }
 
-TEST_F(MultiLinkRefresh, LooksUpDayuBoardOnTheCurrentDevice)
+TEST_F(MultiLinkRefresh, AllGatherMultiLinkAllowedByTwoLevelClos)
 {
-    ASSERT_NO_FATAL_FAILURE(Preprobe());
-    currentDevice = 3;
-    ExpectFlag(true);
-    EXPECT_EQ(boardQueries, 1U);
-    EXPECT_EQ(queriedDevice, 3U);
-}
-
-TEST_F(MultiLinkRefresh, DayuWhitelistAppliesOnClosTopology)
-{
+    // AllGather 在两级纯 CLOS 白名单内：单级纯 CLOS 组网下放行
     param.opType = HcclCMDType::HCCL_CMD_ALLGATHER;
     constexpr char allGatherAlgorithm[] = "AicpuAllGatherSoleNHRMultiLink";
     std::copy_n(allGatherAlgorithm, sizeof(allGatherAlgorithm), param.algName);
     ASSERT_NO_FATAL_FAILURE(Preprobe());
-    boardId = 0x44;
-    ExpectFlag(false);
-    boardId = 0x48;
     ExpectFlag(true);
     EXPECT_EQ(probes, 2U);
 }
 
-TEST_F(MultiLinkRefresh, NonDayuServerMeshRejectsPcieAfterWindowProbe)
+TEST_F(MultiLinkRefresh, ServerMeshRejectsPcieAfterWindowProbe)
 {
-    boardId = 0x44;
+    // MultiLink NHR 仅注册在 L0=CLOS（topoPrecondCheck 要求 level0Topo==CLOS，MESH_1D 组网选不到），
+    // 故 server mesh 分支改用可被 MESH_1D 选中的单层 Mesh 算法验证 PCIe 门禁
+    constexpr char meshAlgorithm[] = "AicpuAllReduceSoleMeshChunkTwoShot";
+    std::copy_n(meshAlgorithm, sizeof(meshAlgorithm), param.algName);
     topo.level0Topo = Level0Shape::MESH_1D;
     ASSERT_NO_FATAL_FAILURE(Preprobe());
     topo.level0PcieMix = false;
@@ -195,7 +191,7 @@ TEST_F(MultiLinkRefresh, NonDayuServerMeshRejectsPcieAfterWindowProbe)
     EXPECT_EQ(probes, 2U);
 }
 
-TEST_F(MultiLinkRefresh, DayuClosRejectsPcieMixAfterWindowProbe)
+TEST_F(MultiLinkRefresh, TwoLevelClosRejectsPcieMixAfterWindowProbe)
 {
     ASSERT_NO_FATAL_FAILURE(Preprobe());
     topo.level0PcieMix = true;
@@ -252,8 +248,8 @@ TEST_F(MultiLinkRefresh, AicpuTsOverlapAllowedByUpstreamInplacePolicy)
     }
 }
 
-// Hold the final algorithm fixed. This tests the board branch independently of selector reachability.
-TEST_F(MultiLinkRefresh, DayuEligibilityRequiresEveryLevelClos)
+// Hold the final algorithm fixed. This tests the two-level CLOS branch independently of selector reachability.
+TEST_F(MultiLinkRefresh, TwoLevelClosEligibilityRequiresEveryLevelClos)
 {
     ASSERT_NO_FATAL_FAILURE(Preprobe());
     topo.level0Topo = Level0Shape::MESH_1D_CLOS;
