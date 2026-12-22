@@ -718,10 +718,12 @@ TEST_F(DpuWriteReduceTest, ExistingBatchTransferStillUsesPlainWrite)
         0);
 }
 
+constexpr u32 MESH_PEERS_PER_ROUND = 128;
+
 TEST_F(DpuWriteReduceTest, GroupedMeshBoundsBatchesAndUsesTheSamePeerRounds)
 {
     std::array<u8, 8> src{}, dst{};
-    for (const u32 rankCount : {16U, 17U, 18U, 33U}) {
+    for (const u32 rankCount : {18U, MESH_PEERS_PER_ROUND, MESH_PEERS_PER_ROUND + 1, MESH_PEERS_PER_ROUND + 2}) {
         std::vector<u32> ranks;
         std::vector<ChannelInfo> channels;
         for (u32 index = 0; index < rankCount; ++index) {
@@ -741,7 +743,8 @@ TEST_F(DpuWriteReduceTest, GroupedMeshBoundsBatchesAndUsesTheSamePeerRounds)
                 auto& pair = pairs.emplace_back();
                 pair.txCh = &channels[peerIndex];
                 AddSendSlice(pair, src.data(), 0, dst.data(), 0, 8, 4);
-                const u32 round = rankCount <= 17 ? 0 : (myIndex ^ peerIndex) / 16;
+                const u32 round
+                    = rankCount <= MESH_PEERS_PER_ROUND + 1 ? 0 : (myIndex ^ peerIndex) / MESH_PEERS_PER_ROUND;
                 expectedRounds[round].push_back(pair.txCh->handle);
             }
             auto unorderedRanks = ranks;
@@ -756,7 +759,7 @@ TEST_F(DpuWriteReduceTest, GroupedMeshBoundsBatchesAndUsesTheSamePeerRounds)
                     writes.push_back(call.channel);
                 } else if (call.api == StubApi::FENCE) {
                     ASSERT_NE(expected, expectedRounds.end());
-                    EXPECT_LE(writes.size(), 16);
+                    EXPECT_LE(writes.size(), MESH_PEERS_PER_ROUND);
                     EXPECT_EQ(writes, expected->second);
                     writes.clear();
                     ++expected;
@@ -772,13 +775,14 @@ TEST_F(DpuWriteReduceTest, GroupedMeshKeepsSparseOneWayPeersAndRepeatedSlices)
 {
     std::array<u8, 16> src{}, dst{};
     std::vector<u32> ranks;
-    for (u32 rank = 0; rank < 34; ++rank) {
+    constexpr u32 rxRank = 2 * MESH_PEERS_PER_ROUND + 1; // Leave the middle round empty.
+    for (u32 rank = 0; rank <= rxRank; ++rank) {
         ranks.push_back(rank);
     }
     auto tx = MakeChannel(1);
     auto rx = MakeChannel(2);
     tx.remoteRank = 1;
-    rx.remoteRank = 33;
+    rx.remoteRank = rxRank;
     std::vector<DpuTransferCtx> pairs(3);
     pairs[0].rxCh = &rx;
     pairs[2].txCh = &tx;

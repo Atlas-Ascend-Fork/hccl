@@ -21,7 +21,7 @@ namespace ops_hccl {
 // ========== 内部辅助：参数校验与 tx/rx slice 构造 ==========
 namespace {
 
-    constexpr size_t DPU_MESH_PEERS_PER_ROUND = 16;
+    constexpr size_t DPU_MESH_PEERS_PER_ROUND = 128;
 
     bool IsSupportedDataType(const HcclDataType dataType)
     {
