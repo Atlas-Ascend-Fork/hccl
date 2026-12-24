@@ -106,12 +106,20 @@ constexpr u32 TOPO_LEVEL_NUM_2 = 2;
 constexpr u32 TOPO_LEVEL_NUM_3 = 3;
 constexpr u32 MIN_SUBGROUP_NUM = 2; // 每层至少2个子组(intra+inter)
 
-// 按序下发需要
-constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_IDX = 0;
-constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_NUM = 1;
+// 展开流的notify数量
+constexpr u32 UNFOLD_THREAD_NOTIFY_NUM = HCCL_UNFOLD_THREAD_NOTIFY_NUM;
+// GE专用展开流的notify数量
+constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_NUM_GE = 1;
+// 展开流notify索引按启动模式区分
+constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_IDX_OPBASE = 0;
+constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_IDX_ACLGRAPH = 3; // 1、2为外部MC2组件预留
+constexpr u32 ORDER_UNFOLD_THREAD_NOTIFY_IDX_GE = 0;
 constexpr u32 HOST_ORDER_THREAD_NOTIFY_IDX = 0;
 constexpr u32 HOST_ORDER_THREAD_NOTIFY_NUM = 1;
 constexpr u32 DEVICE_ORDER_THREAD_NOTIFY_NUM = 0;
+static_assert(
+    ORDER_UNFOLD_THREAD_NOTIFY_IDX_ACLGRAPH < UNFOLD_THREAD_NOTIFY_NUM,
+    "aclgraph unfold notify idx out of UNFOLD_THREAD_NOTIFY_NUM");
 
 enum class TopoType {
     TOPO_TYPE_COMMON = 0,         // 普通拓扑类型 ，default单层拓扑使用

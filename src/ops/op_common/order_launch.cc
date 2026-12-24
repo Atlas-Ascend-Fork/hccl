@@ -85,6 +85,16 @@ static HcclDedicatedThreadType GetOrderLaunchHostThreadType(OrderLaunchMode mode
     return HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE;
 }
 
+// 展开流notify索引按启动模式选择：opbase和GE为0，aclgraph为3
+static u32 GetOrderUnfoldNotifyIdx(OrderLaunchMode mode)
+{
+    if (mode == OrderLaunchMode::ORDER_LAUNCH_ACLGRAPH) {
+        return ORDER_UNFOLD_THREAD_NOTIFY_IDX_ACLGRAPH;
+    }
+    return (mode == OrderLaunchMode::ORDER_LAUNCH_GE) ? ORDER_UNFOLD_THREAD_NOTIFY_IDX_GE :
+                                                        ORDER_UNFOLD_THREAD_NOTIFY_IDX_OPBASE;
+}
+
 // 查询进程级缓存：-1未查询/0关闭/1开启，一次查询后粘滞
 static std::atomic<int8_t>& GetAicpuOrderLaunchEnableCache()
 {
@@ -260,7 +270,7 @@ HcclResult OrderLaunch::HcclOrderLaunchPrepare(HcclComm comm, const OpParam& par
         } else {
             ThreadHandle geUnfoldThread = 0;
             CHK_RET(HcclDedicatedThreadAcquire(
-                comm, HCCL_DED_THREAD_TYPE_AICPU_LAUNCH_GE, ORDER_UNFOLD_THREAD_NOTIFY_NUM, &geUnfoldThread));
+                comm, HCCL_DED_THREAD_TYPE_AICPU_LAUNCH_GE, ORDER_UNFOLD_THREAD_NOTIFY_NUM_GE, &geUnfoldThread));
             unfoldThread = geUnfoldThread;
             HCCL_INFO("[%s]. GE unfoldThread[0x%llx]", __func__, unfoldThread);
         }
@@ -272,19 +282,18 @@ HcclResult OrderLaunch::HcclOrderLaunchPrepare(HcclComm comm, const OpParam& par
 
 /**
  * @brief 按序launch第一阶段：将通信算子按序launch到OrderStream。
- * OPBASE / ACLGRAPH / HCOMM 三模式统一入口，流程如下：
+ * OPBASE / ACLGRAPH / GE 三模式统一入口，流程如下：
  * 1. 获取并导出Host侧保序流（hostOrderThread），写入param.exportHostOrderThread；
  * 2. 仅ACLGRAPH模式：在unfoldStream上record event，hostOrderStream等待该event，建立流间依赖；
  * 3. 获取Device侧保序流（deviceOrderThread），写入param.deviceOrderThread；
  * 4. hostOrderThread在unfoldThread上record notify(idx)，unfoldThread等待该notify，完成第一阶段同步。
+ *    idx按启动模式选择：opbase/GE为0，aclgraph为3。
  * @param comm          通信域
  * @param param         算子参数，函数会写入exportHostOrderThread和deviceOrderThread
  * @param unfoldThread  展开线程句柄
- * @param notifyIdx     notify索引
  * @return HcclResult
  */
-HcclResult
-OrderLaunch::HcclOrderLaunchToOrderStream(HcclComm comm, OpParam& param, ThreadHandle unfoldThread, u32 notifyIdx)
+HcclResult OrderLaunch::HcclOrderLaunchToOrderStream(HcclComm comm, OpParam& param, ThreadHandle unfoldThread)
 {
     const char* modeName = GetOrderLaunchModeName(launchMode_);
     HcclDedicatedThreadType hostThreadType = GetOrderLaunchHostThreadType(launchMode_);
@@ -340,16 +349,17 @@ OrderLaunch::HcclOrderLaunchToOrderStream(HcclComm comm, OpParam& param, ThreadH
     HCCL_INFO(
         "[%s]. %s After HcclDedicatedThreadAcquire deviceOrderThread [0x%llx]", __func__, modeName, deviceOrderThread);
 
-    // 4、notify0
-    CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(hostOrderThread, unfoldThread, notifyIdx)));
-    CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThread(unfoldThread, notifyIdx, execTimeout_)));
-    HCCL_INFO("[%s]. %s OrderLaunch Phase1 Success, timeout[%u].", __func__, modeName, execTimeout_);
+    // 4、notify握手，索引按启动模式选择
+    const u32 unfoldNotifyIdx = GetOrderUnfoldNotifyIdx(launchMode_);
+    CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(hostOrderThread, unfoldThread, unfoldNotifyIdx)));
+    CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThread(unfoldThread, unfoldNotifyIdx, execTimeout_)));
+    HCCL_INFO("[%s]. %s OrderLaunch Phase1 Success, timeout[%u s].", __func__, modeName, execTimeout_);
     return HCCL_SUCCESS;
 }
 
 /**
  * @brief 按序launch第二阶段：将通信算子按序launch到KernelStream。
- * OPBASE / ACLGRAPH / HCOMM 三模式统一入口，流程如下：
+ * OPBASE / ACLGRAPH / GE 三模式统一入口，流程如下：
  * 1. 复用Phase1缓存的Host侧保序线程句柄（hostOrderThread），不再二次acquire；
  * 2. hostOrderThread等待第一阶段record的notify(idx)，完成第二阶段同步；
  * 3. 仅ACLGRAPH模式：在hostOrderStream上record event，unfoldStream等待该event，建立流间依赖。
