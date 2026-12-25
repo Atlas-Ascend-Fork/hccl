@@ -44,6 +44,8 @@ public:
         AlgResourceRequest& resourceRequest) override;
     u64 CalcScratchMultiple(BufferType inBuffType, BufferType outBuffType) override;
 
+    void EnableConcurrentClosRead() { concurrentClosRead_ = true; }
+
     void GetNotifyIdxMainToSub(std::vector<u32>& notifyIdxMianToSub) override;
     void GetNotifyIdxSubToMain(std::vector<u32>& notifyIdxSubToMain) override;
 
@@ -93,6 +95,7 @@ private:
         const ThreadHandle& mainThreadCurRank, const std::vector<ThreadHandle>& subThreadsCurRank) const;
 
     u64 dataTypeSize_{0};
+    bool concurrentClosRead_{false};
     bool isDmaRead_{false};
     u32 concurrentSendRecvNum_{1};
     u32 myAlgRank_{0};

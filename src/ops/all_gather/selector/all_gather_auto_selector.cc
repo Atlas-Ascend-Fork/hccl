@@ -42,6 +42,7 @@ constexpr u32 AG_CCU_RANK_SIZE = 32;
 constexpr u32 AG_UBX_AIV_BIGDATA_RANK_UPPER = 8;
 constexpr u32 AG_UBX_AIV_BIGDATA_RANK_LOWER = 4;
 constexpr u32 AG_DPU_CLOS_SMALL_RANK_SIZE = 64;
+constexpr u32 AG_UBX_16P_RANK_SIZE = 16;
 
 SelectorStatus AllGatherAutoSelector::SelectCcuMsAlgo(
     const TopoInfoWithNetLayerDetails* topoInfo, const OpParam& opParam,
@@ -483,6 +484,10 @@ SelectorStatus AllGatherAutoSelector::SelectAivAlgo(
             "UBX rank range (%u, %u)",
             __func__, isUBX, totalSize, AIV_MAX_PER_RANK_DATA_SIZE, topoInfo->userRankSize,
             AG_UBX_AIV_BIGDATA_RANK_LOWER, AG_UBX_AIV_BIGDATA_RANK_UPPER);
+        return SelectorStatus::NOT_MATCH;
+    }
+    if (isUBX && topoInfo->userRankSize == AG_UBX_16P_RANK_SIZE && opParam.opExecuteConfig != OpExecuteConfig::AIV_ONLY
+        && opParam.DataDes.count * perDataSize >= SMALL_COUNT_512KB) {
         return SelectorStatus::NOT_MATCH;
     }
     if (totalSize > cclBufferSize * AIV_MAX_CCL_LOOP_NUM) {

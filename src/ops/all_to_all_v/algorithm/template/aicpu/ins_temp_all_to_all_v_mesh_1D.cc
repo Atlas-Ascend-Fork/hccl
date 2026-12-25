@@ -209,7 +209,7 @@ HcclResult InsTempAlltoAllVMesh1D::KernelRun(
     bool isPcieProtocol = IsPcieProtocol(templateResource.channels); // 判断是否存在pcie链路
     const bool useSymmetricAlltoAllRead = enableRemoteMemAccess_ && opType_ == HcclCMDType::HCCL_CMD_ALLTOALL
                                           && std::string(param.algName) == "AicpuAllToAllSoleMeshConcurrent";
-    isDmaRead_ = isPcieProtocol || useSymmetricAlltoAllRead; // 对称内存Concurrent AlltoAll强制使用Read模式
+    isDmaRead_ = isPcieProtocol || useSymmetricAlltoAllRead || concurrentClosRead_;
     HCCL_DEBUG("[InsTempAlltoAllVMesh1D][KernelRun] Use Dma Read[%d]", isDmaRead_);
 
     myAlgRank_ = 0;
@@ -266,9 +266,8 @@ HcclResult InsTempAlltoAllVMesh1D::RunALLtoALL(
     }
     for (u32 roundIdx = 0; roundIdx < commLoops && remainRankSize > 0; roundIdx++) {
         CalcCommRankSetForOneLoop(roundIdx, remainRankSize, commRanks); // 计算本轮通信rank
-        if (isDmaRead_ && !enableRemoteMemAccess_) {
+        if (isDmaRead_ && !enableRemoteMemAccess_ && !concurrentClosRead_) {
             if (roundIdx == 0) {
-                // 如果是read模式，第一轮做统一的前拷贝
                 CHK_RET(PreCopyByLoop(commRanks, channels, threads, tempAlgParams));
                 if (threadNum_ > 1) {
                     GetNotifyIdxSubToMain(notifyIdxSubToMain_);
@@ -380,7 +379,8 @@ HcclResult InsTempAlltoAllVMesh1D::RunSendRecvByChannel(
         }
     }
     for (u32 channelId = 0; channelId < curValidChannelsSize; channelId++) {
-        if (!enableRemoteMemAccess_ && roundIdx != 0 && isDmaRead_ && sendSizeSplit_[channelId] > 0) {
+        if (!enableRemoteMemAccess_ && isDmaRead_ && (concurrentClosRead_ || roundIdx != 0)
+            && sendSizeSplit_[channelId] > 0) {
             CHK_RET(static_cast<HcclResult>(PreCopy(
                 tempAlgParams, threads[queIdx], myRankCclBuffIdx, remoteRank, sendSizeSplit_[channelId],
                 sendCountsSplit_[channelId], sendOffsetSplit_[channelId])));
@@ -402,9 +402,10 @@ HcclResult InsTempAlltoAllVMesh1D::RunSendRecvByChannel(
             {channelSend, channelRecv}, {{txSrcSlices, txDstSlices}, {rxSrcSlices, rxDstSlices}}, dataType_};
         CHK_RET(RunSendRecv(sendRecvInfo, sendInfo, recvInfo, threads[queIdx], channelId));
         HCCL_INFO(
-            "[InsTempAlltoAllVMesh1D][RunSendRecvByLoop] do send recv write on thread[%u], channelId[%u], "
+            "[InsTempAlltoAllVMesh1D][RunSendRecvByLoop] do send recv %s on thread[%u], channelId[%u], "
             "send size[%llu], recv size[%llu], remote rank[%u].",
-            queIdx, channelId, sendSizeSplit_[channelId], recvSizeSplit_[channelId], remoteRank);
+            isDmaRead_ ? "read" : "write", queIdx, channelId, sendSizeSplit_[channelId], recvSizeSplit_[channelId],
+            remoteRank);
         if (!enableRemoteMemAccess_ && !isDmaRead_ && recvSizeSplit_[channelId] > 0) {
             CHK_RET(PostCopy(
                 tempAlgParams, threads[queIdx], myRankCclBuffIdx, remoteRank, recvSizeSplit_[channelId],
