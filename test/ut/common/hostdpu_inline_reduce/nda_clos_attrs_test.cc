@@ -13,6 +13,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "alg_attrs_registry.h"
 #include "cost_model.h"
@@ -24,13 +25,17 @@ using ops_hccl::AlgAttrs;
 using ops_hccl::AlgAttrsRegistry;
 using ops_hccl::CheckAlgoMatchTopoWithReason;
 using ops_hccl::LEVEL0_TOPO_CLOS;
+using ops_hccl::LEVEL0_TOPO_MESH_1D_CLOS;
 using ops_hccl::Level0Shape;
 using ops_hccl::TOPO_LEVEL_NUM_3;
 using ops_hccl::TopoInfoWithNetLayerDetails;
 using ops_hccl::UNSUPPORTED_64BIT;
 
-constexpr const char* AR_NDA = "DpuAllReduceSequenceNHRNHRNDA";
+constexpr const char* AR_NDA = "DpuAllReduceSequenceNHRMeshNDA";
 constexpr const char* RS_NDA = "DpuReduceScatterSequenceNHRMeshNDA";
+constexpr const char* AR_MESH_NHR_NDA = "DpuAllReduceSequenceMeshNHRNDA";
+constexpr const char* AR_NHR_NHR_NDA = "DpuAllReduceSequenceNHRNHRNDA";
+constexpr const char* RS_NHR_NHR_NDA = "DpuReduceScatterSequenceNHRNHRNDA";
 
 TopoInfoWithNetLayerDetails MakeClosTopo(bool pcieMix, HcclDevType devType = HcclDevType::DEV_TYPE_950)
 {
@@ -43,6 +48,22 @@ TopoInfoWithNetLayerDetails MakeClosTopo(bool pcieMix, HcclDevType devType = Hcc
     topo.level0Topo = Level0Shape::CLOS;
     topo.level0PcieMix = pcieMix;
     topo.netLayerDetails.localNetInsSizeOfLayer = {8, 2};
+    return topo;
+}
+
+TopoInfoWithNetLayerDetails
+MakeMeshClosTopo(bool pcieMix = false, u32 deviceNumPerModule = 8, std::vector<u32> localNetIns = {8, 2})
+{
+    TopoInfoWithNetLayerDetails topo{};
+    topo.deviceType = HcclDevType::DEV_TYPE_950;
+    topo.hostDpuOnly = true;
+    topo.userRankSize = 16;
+    topo.deviceNumPerModule = deviceNumPerModule;
+    topo.topoLevelNums = TOPO_LEVEL_NUM_3;
+    topo.level0Topo = Level0Shape::MESH_1D_CLOS;
+    topo.level0PcieMix = pcieMix;
+    topo.Level1Nhr = true;
+    topo.netLayerDetails.localNetInsSizeOfLayer = localNetIns;
     return topo;
 }
 
@@ -118,6 +139,56 @@ TEST_F(NdaClosAttrsTest, CostModelFiltersDeviceAndPcieMix)
         EXPECT_EQ(
             deviceResult.reason,
             "deviceType=" + std::to_string(static_cast<int>(HcclDevType::DEV_TYPE_960)) + " not in supportDevTypes");
+    }
+}
+
+TEST_F(NdaClosAttrsTest, SequenceNhrNdaAttrsSupportMesh1DClosAndLevel1Nhr)
+{
+    auto meshClosTopo = MakeMeshClosTopo();
+    inline_reduce_ut::SetNdaCapability(meshClosTopo, true);
+    const char* names[] = {AR_MESH_NHR_NDA, AR_NHR_NHR_NDA};
+    for (const char* name : names) {
+        SCOPED_TRACE(name);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(name);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_TRUE(attrs->topo.isSupportLevel1Nhr);
+        EXPECT_EQ(attrs->topo.supportLevel0Topos, LEVEL0_TOPO_MESH_1D_CLOS);
+        auto result = CheckAlgoMatchTopoWithReason(name, &meshClosTopo, false);
+        EXPECT_TRUE(result.matched) << result.reason;
+    }
+
+    // 仅支持 MESH_1D_CLOS，MESH_1D 不应匹配
+    auto mesh1dTopo = MakeMeshClosTopo();
+    mesh1dTopo.level0Topo = Level0Shape::MESH_1D;
+    inline_reduce_ut::SetNdaCapability(mesh1dTopo, true);
+    auto mesh1dResult = CheckAlgoMatchTopoWithReason(AR_MESH_NHR_NDA, &mesh1dTopo, false);
+    EXPECT_FALSE(mesh1dResult.matched);
+}
+
+TEST_F(NdaClosAttrsTest, NhrNhrNdaPreconditionsRejectSingleCardAndPcieMix)
+{
+    const char* names[] = {AR_NHR_NHR_NDA, RS_NHR_NHR_NDA};
+    for (const char* name : names) {
+        SCOPED_TRACE(name);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(name);
+        ASSERT_NE(attrs, nullptr);
+        ASSERT_NE(attrs->topo.topoPrecondCheck, nullptr);
+
+        auto okTopo = MakeMeshClosTopo();
+        inline_reduce_ut::SetNdaCapability(okTopo, true);
+        EXPECT_TRUE(attrs->topo.topoPrecondCheck(&okTopo));
+
+        auto pcieMixTopo = MakeMeshClosTopo(true);
+        inline_reduce_ut::SetNdaCapability(pcieMixTopo, true);
+        EXPECT_FALSE(attrs->topo.topoPrecondCheck(&pcieMixTopo));
+
+        auto oneDevTopo = MakeMeshClosTopo(false, 1);
+        inline_reduce_ut::SetNdaCapability(oneDevTopo, true);
+        EXPECT_FALSE(attrs->topo.topoPrecondCheck(&oneDevTopo));
+
+        auto instOneTopo = MakeMeshClosTopo(false, 8, {1});
+        inline_reduce_ut::SetNdaCapability(instOneTopo, true);
+        EXPECT_FALSE(attrs->topo.topoPrecondCheck(&instOneTopo));
     }
 }
 } // namespace

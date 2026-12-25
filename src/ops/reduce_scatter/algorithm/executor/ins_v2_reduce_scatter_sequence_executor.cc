@@ -18,6 +18,7 @@
 #include "ins_temp_reduce_scatter_rhd_dpu_inter.h"
 #endif
 #include "ins_temp_reduce_scatter_nhr.h"
+#include "ins_temp_reduce_scatter_nhr_nda.h"
 #include "ins_temp_reduce_scatter_nhr_dpu.h"
 
 #include "alg_attrs_registry.h"
@@ -453,13 +454,38 @@ REGISTER_ALG_ATTRS(
     op.isSupportProd = false; op.unsupportedDataTypes = UNSUPPORTED_64BIT;);
 
 REGISTER_EXECUTOR_BY_TWO_TEMPS(
-    HcclCMDType::HCCL_CMD_REDUCE_SCATTER, DpuReduceScatterSequenceMeshMeshNDA, InsV2ReduceScatterSequenceExecutor,
-    TopoMatchTwoLevel, InsTempReduceScatterMesh1D, InsTempReduceScatterMesh1DNDA);
+    HcclCMDType::HCCL_CMD_REDUCE_SCATTER, DpuReduceScatterSequenceMeshNHRNDA, InsV2ReduceScatterSequenceExecutor,
+    TopoMatchTwoLevel, InsTempReduceScatterMesh1D, InsTempReduceScatterNHRNDA);
 REGISTER_ALG_ATTRS(
-    DpuReduceScatterSequenceMeshMeshNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS;
-    topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.isHostDpuOnly = true;
+    DpuReduceScatterSequenceMeshNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS;
+    topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
-        return !topo->level0PcieMix;
+        if (topo->level0PcieMix) {
+            return false;
+        }
+        // NDA 准入校验，口径与 selector 一致
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    });
+
+REGISTER_EXECUTOR_BY_TWO_TEMPS(
+    HcclCMDType::HCCL_CMD_REDUCE_SCATTER, DpuReduceScatterSequenceNHRNHRNDA, InsV2ReduceScatterSequenceExecutor,
+    TopoMatchTwoLevel, InsTempReduceScatterNHR, InsTempReduceScatterNHRNDA);
+REGISTER_ALG_ATTRS(
+    DpuReduceScatterSequenceNHRNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS;
+    topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        // 每机 1 卡走 MeshNHRNDA，不选 NHRNHRNDA
+        if (topo->level0PcieMix || topo->deviceNumPerModule == 1) {
+            return false;
+        }
+        if (!topo->netLayerDetails.localNetInsSizeOfLayer.empty()
+            && topo->netLayerDetails.localNetInsSizeOfLayer[0] == 1) {
+            return false;
+        }
+        // NDA 准入校验，口径与 selector 一致
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
     });
 
 // RHD（递归折半倍增，支持层内非 2 幂）二级 hostdpu：level0 z 轴绕路 Mesh + level1 RHD DPU inter
