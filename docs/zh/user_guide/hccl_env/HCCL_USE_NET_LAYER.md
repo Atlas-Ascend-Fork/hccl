@@ -42,6 +42,7 @@ export HCCL_USE_NET_LAYER='not(0)'
 ## 使用约束
 
 - `HcclCommInitRootInfo`、`HcclCommInitRootInfoConfig`、`HcclCommInitClusterInfo`和`HcclCommInitClusterInfoConfig`支持显式选层。
+- 使用[HCCL_LOGIC_SUPERPOD_ID](HCCL_LOGIC_SUPERPOD_ID.md)划分逻辑超节点时，不建议在同一通信域内通过`HCCL_USE_NET_LAYER`或`HcclCommConfig.hcclUseNetLayer`指定网络层，以免影响划分结果。
 - `HcclCommInitAll`没有通信域配置参数，选层配置来自进程环境变量。若该变量指定了合法的显式选层，即使只为跨机通信域设置，同一进程中的`HcclCommInitAll`也会返回`HCCL_E_NOT_SUPPORT`。混用两种建域方式时，可保持环境变量未设置，通过支持选层的Config接口单独配置目标通信域。
 - 在多root建域流程中，`HcclGetRootInfoScalable`用于获取root信息。遇到合法的显式选层配置时，`HcclCommInitRootInfoScalable`返回`HCCL_E_NOT_SUPPORT`。
 - 正选或排除的层都必须存在，结果至少保留一个可用层。语法非法、仅含空白、超长、引用不存在的层或结果为空时，返回`HCCL_E_PARA`。

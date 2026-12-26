@@ -19,6 +19,10 @@ export HCCL_LOGIC_SUPERPOD_ID=super_pod_id_1
 - 此环境变量仅适用于超节点模式组网下未使用rank table文件配置集群信息的场景，若使用了rank table文件，则优先使用rank table文件中的配置。
 - 此环境变量的作用为将一个物理超节点划分为多个逻辑超节点，不支持将归属于不同物理超节点的rank配置到一个逻辑超节点内。
 
+<!-- npu="950" id6 -->
+- 在Ascend 950PR&950DT系列产品上，使用`HCCL_LOGIC_SUPERPOD_ID`划分逻辑超节点时，不建议在同一通信域内通过[HCCL_USE_NET_LAYER](HCCL_USE_NET_LAYER.md)或`HcclCommConfig.hcclUseNetLayer`指定网络层，以免影响划分结果。
+<!-- end id6 -->
+
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
