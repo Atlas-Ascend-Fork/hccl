@@ -67,6 +67,9 @@ constexpr u32 OMNI_UBX_AR_RANK_SIZE = 16;
 constexpr u64 AR_AIV_SMALL_DATA_SIZE_IN_BOARD = 128 * 1024;
 constexpr u64 AR_AIV_PCIE_MIX_ONESHOT_MAX_DATA_SIZE = 1024;
 constexpr u64 AR_AIV_BOARD_SIZE = 8;
+constexpr u32 AR_UBX_8P_RANK_SIZE = 8;
+constexpr u32 AR_UBX_MESH_RANK_SIZE = 4;
+constexpr u64 AR_UBX_8P_AIV_FALLBACK_THRESHOLD = 256 * 1024 * 1024;
 constexpr u32 DEVICE_NUM_PER_MODULE_8 = 8;
 constexpr u64 AR_2P_DETOUR_DATA_SIZE = 8 * 1024 * 1024;
 constexpr u32 AR_MORE_64P_SEQ_MAX_DATA_SIZE = 32 * 1024 * 1024;
@@ -685,12 +688,24 @@ SelectorStatus AllReduceAutoSelector::SelectAivAlgo(
         SelectorStatus::NOT_MATCH);
     u64 perDataSize = DATATYPE_SIZE_TABLE[opParam.DataDes.dataType];
     u64 dataSize = opParam.DataDes.count * perDataSize;
-    if (opParam.opExecuteConfig != OpExecuteConfig::AIV_ONLY
-        && dataSize >= AIV_MAX_PER_RANK_DATA_SIZE * topoInfo->userRankSize) {
-        HCCL_DEBUG(
-            "[AllReduceAutoSelector][%s] dataSize[%llu] larger than AIV_MAX_PER_RANK_DATA_SIZE[%llu] * rankSize[%u]",
-            __func__, dataSize, AIV_MAX_PER_RANK_DATA_SIZE, topoInfo->userRankSize);
-        return SelectorStatus::NOT_MATCH;
+    const u64 defaultThreshold = AIV_MAX_PER_RANK_DATA_SIZE * topoInfo->userRankSize;
+    if (opParam.opExecuteConfig != OpExecuteConfig::AIV_ONLY && dataSize >= defaultThreshold) {
+        const bool isUBX = topoInfo->level0Topo == Level0Shape::MESH_1D_CLOS && !topoInfo->level0PcieMix;
+        bool isUbx8PWith4PMesh = false;
+        if (isUBX && topoInfo->userRankSize == AR_UBX_8P_RANK_SIZE && !topoInfo->topoInstDetailsOfLayer.empty()) {
+            const auto& rankNumMap = topoInfo->topoInstDetailsOfLayer[0].rankNumForTopoType;
+            const auto meshItr = rankNumMap.find(CommTopo::COMM_TOPO_1DMESH);
+            if (meshItr != rankNumMap.end() && !meshItr->second.empty()) {
+                isUbx8PWith4PMesh = meshItr->second[0] == AR_UBX_MESH_RANK_SIZE;
+            }
+        }
+        const u64 fallbackThreshold = isUbx8PWith4PMesh ? AR_UBX_8P_AIV_FALLBACK_THRESHOLD : defaultThreshold;
+        if (dataSize >= fallbackThreshold) {
+            HCCL_DEBUG(
+                "[AllReduceAutoSelector][%s] dataSize[%llu] >= AIV fallback threshold[%llu], rankSize[%u]", __func__,
+                dataSize, fallbackThreshold, topoInfo->userRankSize);
+            return SelectorStatus::NOT_MATCH;
+        }
     }
     if (dataSize > cclBufferSize * AIV_MAX_CCL_LOOP_NUM) {
         HCCL_AIV_NOT_MATCH_LOG(

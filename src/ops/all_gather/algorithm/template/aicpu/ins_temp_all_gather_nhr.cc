@@ -14,6 +14,7 @@
 
 namespace ops_hccl {
 constexpr int POD_TASK_NUM_OVERHEAD = 5;
+constexpr u64 AG_NHR_UBX_ISOLATION_THRESHOLD = SMALL_SIZE_512KB + 1;
 
 std::vector<CostModelParam> InsTempAllGatherNHR::CalcCostCoeff(CalcCostCoeffParam param)
 {
@@ -71,7 +72,11 @@ HcclResult InsTempAllGatherNHR::CalcRes(
     std::vector<HcclChannelDesc> level1Channels;
     bool isUBX = topoInfo->level0Topo == Level0Shape::MESH_1D_CLOS && !topoInfo->level0PcieMix;
     if (isUBX) {
-        CHK_RET(CalcChannelRequestNhrMultiJettyUbx(comm, param, topoInfo, subCommRanks_, level1Channels));
+        u64 isoThreshold = SMALL_SIZE_512KB;
+        if (param.opType == HcclCMDType::HCCL_CMD_ALLGATHER) {
+            isoThreshold = AG_NHR_UBX_ISOLATION_THRESHOLD;
+        }
+        CHK_RET(CalcChannelRequestNhrMultiJettyUbx(comm, param, topoInfo, subCommRanks_, level1Channels, isoThreshold));
     } else {
         std::vector<HcclChannelDesc> myChannelDescs;
         CHK_RET(CalcChannelRequestNhr(comm, param, topoInfo, subCommRanks_, myChannelDescs));

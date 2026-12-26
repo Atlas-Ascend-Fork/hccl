@@ -531,6 +531,17 @@ HcclResult InsV2AllToAllConcurrentExecutor<AlgTopoMatch, InsAlgTemplate0, InsAlg
     std::shared_ptr<InsAlgTemplate1> algTemplate1
         = std::make_shared<InsAlgTemplate1>(param, resCtx.topoInfo.userRank, subCommRanks1);
 
+    if constexpr (
+        std::is_same_v<InsAlgTemplate0, InsTempAlltoAllVMesh1D>
+        && std::is_same_v<InsAlgTemplate1, InsTempAlltoAllVMesh1D>) {
+        if (param.engine == CommEngine::COMM_ENGINE_AICPU_TS && param.opMode == OpMode::OPBASE && !param.isMc2
+            && param.opType == HcclCMDType::HCCL_CMD_ALLTOALL && !supportSymmetricMemory_
+            && rankSize_ == CONCURRENT_RANK_LIMIT && resCtx.topoInfo.level0Topo == Level0Shape::MESH_1D_CLOS
+            && !resCtx.topoInfo.level0PcieMix && sendCounts_[0] >= SMALL_SIZE_512KB / dataTypeSize_) {
+            algTemplate1->EnableConcurrentClosRead();
+        }
+    }
+
     TemplateDataParams tempAlgParams0, tempAlgParams1;
     InitTemplateDataParams(param, resCtx, tempAlgParams0);
     InitTemplateDataParams(param, resCtx, tempAlgParams1);
@@ -546,7 +557,7 @@ HcclResult InsV2AllToAllConcurrentExecutor<AlgTopoMatch, InsAlgTemplate0, InsAlg
         maxDataCountPerLoop[1] = std::max(maxSendOrRecvDataCount1, static_cast<u64>(1));
         HCCL_INFO("[InsV2AllToAllConcurrentExecutor][OrchestrateLoop] %s: symmetric memory enabled", param.algName);
     } else {
-        CalcMaxDataCountPerLoop(param, scratchMulti, maxDataCountPerLoop);
+        CHK_RET(CalcMaxDataCountPerLoop(scratchMulti, maxDataCountPerLoop));
     }
 
     tempAlgParams0.buffInfo.hcclBuffBaseOff = 0;
@@ -597,7 +608,7 @@ HcclResult InsV2AllToAllConcurrentExecutor<AlgTopoMatch, InsAlgTemplate0, InsAlg
 
 template <typename AlgTopoMatch, typename InsAlgTemplate0, typename InsAlgTemplate1>
 HcclResult InsV2AllToAllConcurrentExecutor<AlgTopoMatch, InsAlgTemplate0, InsAlgTemplate1>::CalcMaxDataCountPerLoop(
-    const OpParam& param, const std::vector<u64> scratchMulti, std::vector<u64>& maxDataCountPerLoop) const
+    const std::vector<u64>& scratchMulti, std::vector<u64>& maxDataCountPerLoop) const
 {
     // 计算最小传输大小
     u64 transportBoundDataSize = UB_MAX_DATA_SIZE;
@@ -616,14 +627,7 @@ HcclResult InsV2AllToAllConcurrentExecutor<AlgTopoMatch, InsAlgTemplate0, InsAlg
             maxDataSizePerLoop = transportBoundDataSize;
         }
 
-        // 单次循环处理的数据量大小
-        // 使用ccu的时候不需要除以rank_size
-        if (param.engine == CommEngine::COMM_ENGINE_AICPU || param.engine == CommEngine::COMM_ENGINE_AICPU_TS) {
-            maxDataCountPerLoop[i]
-                = maxDataSizePerLoop / dataTypeSize_ / rankSize_; // 发往单卡的数据量  使用scratch buffer
-        } else {
-            maxDataCountPerLoop[i] = maxDataSizePerLoop / dataTypeSize_;
-        }
+        maxDataCountPerLoop[i] = maxDataSizePerLoop / dataTypeSize_;
 
         HCCL_INFO(
             "[InsV2AllToAllConcurrentExecutor][CalcMaxDataCountPerLoop] maxDataCountPerLoop = %llu, "

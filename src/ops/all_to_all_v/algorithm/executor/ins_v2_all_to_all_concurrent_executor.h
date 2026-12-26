@@ -81,8 +81,8 @@ private:
     void GetParallelDataSplit(const OpParam& param, u32 rankSize, std::vector<float>& splitDataSize) const;
     void GetParallelDataSplit(const OpParam& param, u32 rankSize, u32& meshPort, u32& closPort) const;
     HcclResult GetMaxSendRecvDataCount(u64& maxSendRecvDataCount, const SendRecvData& splitData) const;
-    HcclResult CalcMaxDataCountPerLoop(
-        const OpParam& param, const std::vector<u64> scratchMulti, std::vector<u64>& maxDataCountPerLoop) const;
+    HcclResult
+    CalcMaxDataCountPerLoop(const std::vector<u64>& scratchMulti, std::vector<u64>& maxDataCountPerLoop) const;
 
     std::vector<u64> sendCounts_;
     std::vector<u64> recvCounts_;
