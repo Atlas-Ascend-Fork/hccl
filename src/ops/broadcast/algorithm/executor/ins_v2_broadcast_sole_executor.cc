@@ -422,12 +422,17 @@ REGISTER_EXEC_V2(
     AivTempBroadcastMesh1D);
 #if CANN_VERSION_NUM >= CANN_VERSION(9, 0, 0)
 REGISTER_ALG_ATTRS(
-    CcuSchedBroadcastSoleMesh, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS;
+    CcuSchedBroadcastSoleMesh,
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
     topo.maxTopoLevelNum = TOPO_LEVEL_NUM_2; topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
     topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
         if (topo->level0Topo == Level0Shape::MESH_1D_CLOS) {
             return AutoSelectorBase::IsLayerAllConnetedWithTopo(topo, 0, CommTopo::COMM_TOPO_1DMESH);
+        }
+        if (topo->level0Topo == Level0Shape::CLOS) {
+            return topo->topoLevelNums == TOPO_LEVEL_NUM_1 && !topo->level0PcieMix
+                   && AutoSelectorBase::IsLevel0SingleClosInst(topo);
         }
         return true;
     };);

@@ -118,12 +118,19 @@ struct HcclAlgoParser {
     std::string ToString() const;
 };
 
+// 读取 HCCL_ALGO 配置：通信域 hcclAlgo 优先，空则回退环境变量；EmptyString 视为未配置。
+// commGetRet 输出 HcclGetHcclAlgo 的返回结果（失败时仍尝试环境变量）。
+void ReadHcclAlgoConfig(HcclComm comm, std::string& algoConfig, bool& fromEnv, HcclResult& commGetRet);
+
 // 带 candidateEngineNames 重载: selector 传入候选引擎前缀(如 {"CcuMS","CcuSched","Aiv","Aicpu"})
 // algo 模块据此过滤掉不在候选引擎中的算法
 // 按 HCCL_ALGO 配置给 costModel 中算法打优先级(正向=1/否定=-1), 只提供优先级不强制过滤:
 // costtable 过滤后在幸存者中按最高非空优先级层收敛, 全为否定层时放开回退自动选路。
 // candidateEngineNames 为 selector 候选引擎前缀, 仅用于算法名按引擎展开
-HcclResult MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames);
+// legacy=true 时只使用不含 not 的纯正向子句打优先级，用于老分支 preferred 选路；
+// legacy=false 时保持 costmodel 分支的原有打标语义。
+HcclResult MarkHcclAlgoPriority(
+    HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames, bool legacy = false);
 
 // ---------------------------------------------------------------------------
 // 根据 HcclAlgoParser 解析结果给 CostModel 中算法打 HCCL_ALGO 优先级

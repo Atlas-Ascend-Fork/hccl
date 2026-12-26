@@ -812,9 +812,14 @@ REGISTER_EXECUTOR_BY_FOUR_TEMPS(
     HcclCMDType::HCCL_CMD_REDUCE, DpuReduceSequenceMeshNHRNDA, InsV2ReduceSequenceExecutor, TopoMatchTwoLevel,
     InsTempReduceScatterMesh1DIntra, InsTempReduceScatterMesh1dNdaInter, InsTempAllGatherNhrNdaInter,
     InsTempGatherMesh1dIntra);
-REGISTER_ALG_ATTRS(DpuReduceSequenceMeshNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS;
-                   topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3;
-                   topo.isHostDpuOnly = true; op.isSupportInplace = false);
+REGISTER_ALG_ATTRS(
+    DpuReduceSequenceMeshNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true;
+    op.isSupportInplace = false; topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.isSupportLevel0PcieMix = false; topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };);
 
 // RHD（Recursive Halving-Doubling）二级（Dpu 引擎）：L0 z 轴绕路 + L1 host DPU RHD inter 相位
 // 模板，模板实参 = RS 下沉链 L0/L1 + Gather 回升链 L1/L0。

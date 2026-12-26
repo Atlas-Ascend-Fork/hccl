@@ -568,3 +568,45 @@ TEST_F(HcclAlgoParserTest, UpdateCostModelWithAlgoRhdNameMatch)
     EXPECT_EQ(UpdateCostModelWithAlgo(parser, model, {"Aicpu"}), HCCL_SUCCESS);
     EXPECT_EQ(entries[0].hcclAlgoPriority, 1);
 }
+
+// 测试：NDA 词法 token（nhrnda / meshnda）解析与注册名匹配
+TEST_F(HcclAlgoParserTest, ParseNdaAlgoTokens)
+{
+    HcclAlgoParser parser;
+    std::string input = "allreduce:sequence{level0=mesh,level1=nhrnda};alltoallv:sole{meshnda};"
+                        "allgather:sequence{level0=nhr,level1=nhrnda}";
+    ASSERT_EQ(parser.Parser(input), HCCL_SUCCESS);
+    ASSERT_EQ(parser.executorList.size(), 3u);
+    EXPECT_EQ(parser.executorList[0].algoList[1].algoType, "nhrnda");
+    EXPECT_EQ(parser.executorList[1].algoList[0].algoType, "meshnda");
+    EXPECT_EQ(parser.executorList[2].algoList[0].algoType, "nhr");
+    EXPECT_EQ(parser.executorList[2].algoList[1].algoType, "nhrnda");
+    EXPECT_EQ(GetAlgoNameToTypeMap().at("NHRNDA"), AlgoType::NHR_NDA);
+    EXPECT_EQ(GetAlgoTypeToNameMap().at(AlgoType::NHR_NDA), "NHRNDA");
+    EXPECT_EQ(GetAlgoNameToTypeMap().at("MeshNDA"), AlgoType::MESH_NDA);
+    EXPECT_EQ(GetAlgoTypeToNameMap().at(AlgoType::MESH_NDA), "MeshNDA");
+}
+
+TEST_F(HcclAlgoParserTest, UpdateCostModelWithAlgoNdaNameMatch)
+{
+    HcclAlgoParser parser;
+    ASSERT_EQ(parser.Parser("allreduce:sequence{level0=mesh,level1=nhrnda}"), HCCL_SUCCESS);
+    CostAlgoParams entries[2] = {};
+    entries[0].algName = "DpuAllReduceSequenceMeshNHRNDA";
+    entries[0].count = 1;
+    entries[1].algName = "DpuAllReduceSequenceMeshNHR";
+    entries[1].count = 1;
+    CostModel model{entries, 2};
+    EXPECT_EQ(UpdateCostModelWithAlgo(parser, model, {"Dpu"}), HCCL_SUCCESS);
+    EXPECT_EQ(entries[0].hcclAlgoPriority, 1);
+    EXPECT_EQ(entries[1].hcclAlgoPriority, 0);
+
+    HcclAlgoParser parser2;
+    ASSERT_EQ(parser2.Parser("alltoallv:sole{meshnda}"), HCCL_SUCCESS);
+    CostAlgoParams entries2[1] = {};
+    entries2[0].algName = "DpuAllToAllVSoleMeshNDA";
+    entries2[0].count = 1;
+    CostModel model2{entries2, 1};
+    EXPECT_EQ(UpdateCostModelWithAlgo(parser2, model2, {"Dpu"}), HCCL_SUCCESS);
+    EXPECT_EQ(entries2[0].hcclAlgoPriority, 1);
+}

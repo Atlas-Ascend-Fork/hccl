@@ -28,6 +28,13 @@ std::string g_preferredAlgorithm;
 bool g_ndaSupported = false;
 std::map<std::pair<HcclComm, std::string>, std::vector<char>> g_contexts;
 std::map<HcclComm, u32> g_costModelCreates;
+struct UtClosGraph {
+    bool enabled = false;
+    std::vector<uint32_t> layers{0};
+    std::vector<uint32_t> ranks;
+    std::map<uint32_t, std::vector<CommLink>> linksByPeer;
+};
+UtClosGraph g_closGraph;
 int32_t
 WriteReduceStub(ThreadHandle, ChannelHandle, void*, const void*, uint64_t, HcommDataType, HcommReduceOp, uint32_t)
 {
@@ -55,8 +62,29 @@ u32 CostModelCreationCount(HcclComm comm) { return g_costModelCreates[comm]; }
 void SetPreferredAlgorithm(const std::string& name) { g_preferredAlgorithm = name; }
 void SetTunerLoaded(bool loaded) { g_tunerLoaded = loaded; }
 void SetNdaSupported(bool supported) { g_ndaSupported = supported; }
+void ResetUtClosGraph() { g_closGraph = UtClosGraph{}; }
+void SetUtClosGraph(u32 rankSize, bool multiDie, bool wrongProtocol)
+{
+    g_closGraph = UtClosGraph{};
+    g_closGraph.enabled = true;
+    g_closGraph.ranks.reserve(rankSize);
+    for (u32 r = 0; r < rankSize; ++r) {
+        g_closGraph.ranks.push_back(r);
+    }
+    for (u32 peer = 1; peer < rankSize; ++peer) {
+        CommLink link{};
+#if CANN_VERSION_NUM >= CANN_VERSION(9, 2, 0)
+        link.linkAttr.linkProtocol = wrongProtocol ? COMM_PROTOCOL_UB_RTP : COMM_PROTOCOL_UB_CTP;
+#else
+        link.linkAttr.linkProtocol = wrongProtocol ? COMM_PROTOCOL_PCIE : COMM_PROTOCOL_UB_CTP;
+#endif
+        link.srcEndpointDesc.loc.device.devPhyId = (multiDie && peer == rankSize - 1) ? 1 : 0;
+        g_closGraph.linksByPeer[peer].push_back(link);
+    }
+}
 void ResetSelectorState()
 {
+    ResetUtClosGraph();
     g_contexts.clear();
     g_costModelCreates.clear();
     g_preferredAlgorithm.clear();
@@ -154,6 +182,51 @@ HcclResult HcclEngineCtxCreate(HcclComm comm, const char* tag, CommEngine, uint6
 HcclResult HcclGetDeviceType(HcclDevType& type)
 {
     type = HcclDevType::DEV_TYPE_950;
+    return HCCL_SUCCESS;
+}
+HcclResult HcclRankGraphGetLayers(HcclComm, uint32_t** layers, uint32_t* num)
+{
+    if (!g_closGraph.enabled || layers == nullptr || num == nullptr) {
+        return HCCL_E_NOT_SUPPORT;
+    }
+    *layers = g_closGraph.layers.data();
+    *num = static_cast<uint32_t>(g_closGraph.layers.size());
+    return HCCL_SUCCESS;
+}
+HcclResult HcclRankGraphGetRanksByLayer(HcclComm, uint32_t layer, uint32_t** ranks, uint32_t* num)
+{
+    if (!g_closGraph.enabled || layer != 0 || ranks == nullptr || num == nullptr) {
+        return HCCL_E_NOT_SUPPORT;
+    }
+    *ranks = g_closGraph.ranks.data();
+    *num = static_cast<uint32_t>(g_closGraph.ranks.size());
+    return HCCL_SUCCESS;
+}
+HcclResult HcclRankGraphGetLinks(HcclComm, uint32_t layer, uint32_t, uint32_t peer, CommLink** links, uint32_t* num)
+{
+    if (!g_closGraph.enabled || layer != 0 || links == nullptr || num == nullptr) {
+        return HCCL_E_NOT_SUPPORT;
+    }
+    auto it = g_closGraph.linksByPeer.find(peer);
+    if (it == g_closGraph.linksByPeer.end()) {
+        *links = nullptr;
+        *num = 0;
+        return HCCL_SUCCESS;
+    }
+    *links = it->second.data();
+    *num = static_cast<uint32_t>(it->second.size());
+    return HCCL_SUCCESS;
+}
+HcclResult HcclRankGraphGetEndpointInfo(
+    HcclComm, uint32_t, const EndpointDesc* endpoint, EndpointAttr attr, uint32_t len, void* value)
+{
+    if (!g_closGraph.enabled || endpoint == nullptr || value == nullptr) {
+        return HCCL_E_NOT_SUPPORT;
+    }
+    if (attr != ENDPOINT_ATTR_DIE_ID || len != sizeof(EndpointAttrDieId)) {
+        return HCCL_E_PARA;
+    }
+    *static_cast<EndpointAttrDieId*>(value) = endpoint->loc.device.devPhyId;
     return HCCL_SUCCESS;
 }
 }

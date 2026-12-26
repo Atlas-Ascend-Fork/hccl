@@ -9,6 +9,7 @@
  */
 
 #include "selector_test_common.h"
+#include "execute_selector.h"
 #include "selector_engine.h"
 #include "alg_attrs_registry.h"
 #include "cost_table.h"
@@ -305,6 +306,118 @@ namespace {
         ASSERT_NE(fallback, nullptr);
         EXPECT_TRUE(fallback->op.isSupportProd);
         EXPECT_TRUE(fallback->op.unsupportedDataTypes.empty());
+    }
+
+    TEST_F(SelectorEngineTest, LegacyPreferredSelectsNdaWithAicpuEngine)
+    {
+        ResetSelectorState();
+        ASSERT_EQ(setenv("HCCL_ALGO", "allreduce:sequence{level0=mesh,level1=nhrnda}", 1), 0);
+        auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        param.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        SetNdaCapability(topo, true);
+        std::string name;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, name), HCCL_SUCCESS);
+        EXPECT_EQ(name, "DpuAllReduceSequenceMeshNHRNDA");
+        EXPECT_EQ(param.opExecuteConfig, OpExecuteConfig::AICPU_TS);
+        EXPECT_EQ(param.engine, CommEngine::COMM_ENGINE_AICPU_TS);
+    }
+
+    TEST_F(SelectorEngineTest, LegacyPreferredKeepsHostCpuForNonNdaDpuAlgo)
+    {
+        ResetSelectorState();
+        ASSERT_EQ(setenv("HCCL_ALGO", "allreduce:sequence{level0=mesh,level1=nhr}", 1), 0);
+        auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        param.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        std::string name;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, name), HCCL_SUCCESS);
+        EXPECT_EQ(name, "DpuAllReduceSequenceMeshNHR");
+        EXPECT_EQ(param.opExecuteConfig, OpExecuteConfig::HOSTCPU);
+    }
+
+    TEST_F(SelectorEngineTest, LegacyPreferredRejectsNdaWhenNdaUnsupported)
+    {
+        ResetSelectorState();
+        ASSERT_EQ(setenv("HCCL_ALGO", "alltoall:sole{meshnda}", 1), 0);
+        auto makeParam = []() {
+            auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLTOALL);
+            param.hcclComm = reinterpret_cast<HcclComm>(0x6161);
+            static uint32_t input[8];
+            static uint32_t output[8];
+            param.inputPtr = input;
+            param.outputPtr = output;
+            param.inputSize = sizeof(input);
+            param.outputSize = sizeof(output);
+            return param;
+        };
+        auto param = makeParam();
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        SetNdaCapability(topo, true);
+        std::string name;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, name), HCCL_SUCCESS);
+        EXPECT_EQ(name, "DpuAllToAllSoleMeshNDA");
+        EXPECT_EQ(param.opExecuteConfig, OpExecuteConfig::AICPU_TS);
+
+        auto noNdaTopo = MakeTopo(Level0Shape::CLOS);
+        SetNdaCapability(noNdaTopo, false);
+        auto second = makeParam();
+        std::string fallbackName;
+        EXPECT_NE(ExecuteSelector().Run(second, &noNdaTopo, fallbackName), HCCL_SUCCESS);
+        EXPECT_NE(fallbackName, "DpuAllToAllSoleMeshNDA");
+    }
+
+    TEST_F(SelectorEngineTest, LegacyPreferredIgnoresSlotLevelNegation)
+    {
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        auto baselineParam = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        baselineParam.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        std::string baselineName;
+        ASSERT_EQ(ExecuteSelector().Run(baselineParam, &topo, baselineName), HCCL_SUCCESS);
+
+        ASSERT_EQ(setenv("HCCL_ALGO", "allreduce:sequence{level0=not(rhd),level1=mesh}", 1), 0);
+        auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        param.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        std::string selectedName;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, selectedName), HCCL_SUCCESS);
+        EXPECT_EQ(selectedName, baselineName);
+    }
+
+    TEST_F(SelectorEngineTest, LegacyPreferredDisabledOn960)
+    {
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        topo.deviceType = HcclDevType::DEV_TYPE_960;
+        auto baselineParam = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        baselineParam.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        std::string baselineName;
+        ASSERT_EQ(ExecuteSelector().Run(baselineParam, &topo, baselineName), HCCL_SUCCESS);
+
+        ASSERT_EQ(setenv("HCCL_ALGO", "allreduce:sequence{level0=mesh,level1=mesh}", 1), 0);
+        auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        param.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        std::string selectedName;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, selectedName), HCCL_SUCCESS);
+        EXPECT_EQ(selectedName, baselineName);
+    }
+
+    TEST_F(SelectorEngineTest, LegacyCacheTagIncludesNdaFeatureBit)
+    {
+        ResetSelectorState();
+        ASSERT_EQ(setenv("HCCL_ALGO", "allreduce:sequence{level0=mesh,level1=nhrnda}", 1), 0);
+        auto COMM = reinterpret_cast<HcclComm>(0x5151);
+        auto param = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        param.hcclComm = COMM;
+        auto topo = MakeTopo(Level0Shape::CLOS);
+        SetNdaCapability(topo, true);
+        std::string name;
+        ASSERT_EQ(ExecuteSelector().Run(param, &topo, name), HCCL_SUCCESS);
+        ASSERT_EQ(name, "DpuAllReduceSequenceMeshNHRNDA");
+
+        SetNdaCapability(topo, false);
+        auto second = MakeParam(HcclCMDType::HCCL_CMD_ALLREDUCE);
+        second.hcclComm = COMM;
+        ASSERT_EQ(ExecuteSelector().Run(second, &topo, name), HCCL_SUCCESS);
+        EXPECT_NE(name, "DpuAllReduceSequenceMeshNHRNDA");
     }
 
     // CLOS NHR 系列算法（NHRMesh/NHRNHR/NHRNHRNDA）均不支持 64bit 数据类型与 PROD reduce op。

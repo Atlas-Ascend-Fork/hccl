@@ -30,6 +30,7 @@
 namespace ops_hccl {
 
 static constexpr const char* COST_MODEL_TAG = "costmodel";
+static constexpr const char* LEGACY_COST_MODEL_TAG = "legacy_costmodel";
 static constexpr const char* TUNER_INIT_TAG = "tuner_init";
 static constexpr u32 ALGO_NAME_COL_WIDTH = 48;
 
@@ -71,7 +72,7 @@ static std::vector<std::string> CandidateEnginesToPrefixes(const std::vector<std
 }
 
 // 候选引擎优先级: {引擎, 优先级}对, 数值大者优先
-static std::vector<std::pair<OpExecuteConfig, int>> GetEnginePriority(OpExecuteConfig opExecuteConfig)
+std::vector<std::pair<OpExecuteConfig, int>> GetEnginePriority(OpExecuteConfig opExecuteConfig)
 {
     // 所有非URMA档: 平级(0), 候选关系与回退序维持原状
     const auto flat = [](std::vector<OpExecuteConfig> engines) {
@@ -126,11 +127,13 @@ static OpExecuteConfig GetOnlyModeDiagnoseEngine(OpExecuteConfig opExecuteConfig
     }
 }
 
-// 按引擎和通信域 inline reduce 能力区分候选表，供创建和查询复用。
-static std::string MakeCostModelTag(OpExecuteConfig engine, bool allDpuSupportInlineReduce)
+// 按引擎、分支模式及 HostDpu 特性位区分候选表，供创建和查询复用。
+std::string SelectorEngine::MakeCostModelTag(OpExecuteConfig engine, bool legacy, u32 allDpuSupportFeatures)
 {
-    std::string tag = std::string(COST_MODEL_TAG) + "_" + ENGINE_STR_MAP.at(engine);
-    if (allDpuSupportInlineReduce) {
+    std::string tag = std::string(legacy ? LEGACY_COST_MODEL_TAG : COST_MODEL_TAG) + "_" + ENGINE_STR_MAP.at(engine);
+    if (legacy) {
+        tag += "_features" + std::to_string(allDpuSupportFeatures);
+    } else if ((allDpuSupportFeatures & HOSTDPU_FEATURE_BIT_INLINE_REDUCE) != 0) {
         tag += "_inline_reduce";
     }
     return tag;
@@ -314,10 +317,12 @@ void SelectorEngine::LogAlgoNotMatchDetails(HcclComm comm, const OpParam& param,
 }
 
 // 按引擎 tag 创建/复用通信域级 costModel 并落 ctx
-HcclResult
-SelectorEngine::InitCostModel(HcclComm comm, TopoInfoWithNetLayerDetails* topoInfo, OpParam& param, CostModel*& cm)
+HcclResult SelectorEngine::InitCostModel(
+    HcclComm comm, TopoInfoWithNetLayerDetails* topoInfo, const OpParam& param, CostModel*& cm, bool legacy)
 {
-    HCCL_INFO("[SelectorEngine] Initializing costModel for comm, engine=%d.", static_cast<int>(param.opExecuteConfig));
+    HCCL_INFO(
+        "[SelectorEngine] Initializing %s costModel for comm, engine=%d.", legacy ? "legacy" : "cost",
+        static_cast<int>(param.opExecuteConfig));
 
     // 通信域阶段选路管线(语义见 cost_model.h); 引擎策略归 selector: 候选引擎(含回退序)及其前缀域作管线输入
     // 注: 算法名→3D 维度映射缓存(AlgoNameMapper)由 InitModel 内部幂等初始化并物化进条目, 此处无需再初始化
@@ -336,7 +341,12 @@ SelectorEngine::InitCostModel(HcclComm comm, TopoInfoWithNetLayerDetails* topoIn
     for (const auto& e : candidateEngines) {
         flatEngines.push_back(e.first);
     }
-    CHK_RET(CostModelManager::GenerateCostModel(comm, srcCm, param, topoInfo, flatEngines, candidatePrefixes));
+    if (legacy) {
+        CHK_RET(
+            CostModelManager::GenerateLegacyCostModel(comm, srcCm, param, topoInfo, flatEngines, candidatePrefixes));
+    } else {
+        CHK_RET(CostModelManager::GenerateCostModel(comm, srcCm, param, topoInfo, flatEngines, candidatePrefixes));
+    }
 
     // 自包含序列化布局: [CostModel 头][CostAlgoParams 条目][pad][CostModelParam 连续区]
     // param 只存内容, 条目指针修正为 buffer 内部地址 → comm 销毁随整块 ctx 释放, 零泄漏
@@ -350,8 +360,7 @@ SelectorEngine::InitCostModel(HcclComm comm, TopoInfoWithNetLayerDetails* topoIn
     uint64_t flatSize = paramOffset + paramsBytes;
 
     void* ctxPtr = nullptr;
-    std::string costModelTag = MakeCostModelTag(
-        param.opExecuteConfig, IsHostDpuFeatureSupported(*topoInfo, HOSTDPU_FEATURE_BIT_INLINE_REDUCE));
+    std::string costModelTag = MakeCostModelTag(param.opExecuteConfig, legacy, topoInfo->allDpuSupportFeatures);
     CHK_RET(HcclEngineCtxCreate(comm, costModelTag.c_str(), CommEngine::COMM_ENGINE_CPU, flatSize, &ctxPtr));
 
     CostModel* storedCm = static_cast<CostModel*>(ctxPtr);
@@ -448,8 +457,7 @@ SelectorEngine::Run(HcclComm comm, OpParam& param, TopoInfoWithNetLayerDetails* 
     CostModel* cm = nullptr;
     void* ctxPtr = nullptr;
     uint64_t ctxSize = 0;
-    std::string costModelTag = MakeCostModelTag(
-        param.opExecuteConfig, IsHostDpuFeatureSupported(*topoInfo, HOSTDPU_FEATURE_BIT_INLINE_REDUCE));
+    std::string costModelTag = MakeCostModelTag(param.opExecuteConfig, false, topoInfo->allDpuSupportFeatures);
     if (HcclEngineCtxGet(comm, costModelTag.c_str(), CommEngine::COMM_ENGINE_CPU, &ctxPtr, &ctxSize) == HCCL_SUCCESS) {
         cm = static_cast<CostModel*>(ctxPtr);
         HCCL_INFO("[SelectorEngine] costModel found in comm ctx, count=%d.", cm->count);

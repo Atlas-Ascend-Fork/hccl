@@ -318,9 +318,21 @@ HcclResult CostModelManager::GenerateCostModel(
     // 通信域阶段选路管线: step1-5 按序执行
     CHK_RET(InitModel(cm));
     FilterByEngine(cm, candidateEngines);
-    CHK_RET(ApplyHcclAlgoPriority(comm, cm, candidatePrefixes));
-    CHK_RET(FilterByTopoAndCalibrate(comm, cm, param, topoInfo));
+    CHK_RET(ApplyHcclAlgoPriority(comm, cm, candidatePrefixes, false));
+    CHK_RET(FilterByTopoAndCalibrate(comm, cm, param, topoInfo, HcclTunerIsLoaded()));
     ApplyTopoPriority(cm, topoInfo);
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult CostModelManager::GenerateLegacyCostModel(
+    HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo,
+    const std::vector<OpExecuteConfig>& candidateEngines, const std::vector<std::string>& candidatePrefixes)
+{
+    // 老分支复用 step1-4，跳过 step5 topoPriority；tunerLoaded=false（老分支不使用 tuner）
+    CHK_RET(InitModel(cm));
+    FilterByEngine(cm, candidateEngines);
+    CHK_RET(ApplyHcclAlgoPriority(comm, cm, candidatePrefixes, true));
+    CHK_RET(FilterByTopoAndCalibrate(comm, cm, param, topoInfo, false));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -397,20 +409,19 @@ void CostModelManager::FilterByEngine(CostModel& cm, const std::vector<OpExecute
     HCCL_INFO("[CostModelManager] FilterByEngine done, kept=%d filtered=%d.", kept, filtered);
 }
 
-HcclResult
-CostModelManager::ApplyHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidatePrefixes)
+HcclResult CostModelManager::ApplyHcclAlgoPriority(
+    HcclComm comm, CostModel& cm, const std::vector<std::string>& candidatePrefixes, bool legacy)
 {
     // 只打标, 过滤收敛在 costtable Phase 3
-    CHK_RET(MarkHcclAlgoPriority(comm, cm, candidatePrefixes));
+    CHK_RET(MarkHcclAlgoPriority(comm, cm, candidatePrefixes, legacy));
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CostModelManager::FilterByTopoAndCalibrate(
-    HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo)
+    HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo, bool tunerLoaded)
 {
     // 条目与 allAlgos 对齐(InitModel 保证), opType 取自 AlgElement
     const AllAlgos& allAlgos = *GetAllAlgos();
-    const bool tunerLoaded = HcclTunerIsLoaded();
     int writeIdx = 0;
     for (int i = 0; i < cm.count; ++i) {
         // step2 已过滤的条目(非候选引擎/无名/无 attrs)直接跳过

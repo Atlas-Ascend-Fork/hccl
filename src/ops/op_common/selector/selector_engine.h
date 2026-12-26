@@ -11,7 +11,9 @@
 #ifndef HCCLV2_COLL_ALG_SELECTOR_ENGINE
 #define HCCLV2_COLL_ALG_SELECTOR_ENGINE
 
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "alg_param.h"
@@ -22,6 +24,9 @@
 
 namespace ops_hccl {
 
+// 候选引擎优先级: {引擎, 优先级}对，数值大者优先；列表顺序即引擎回退顺序
+std::vector<std::pair<OpExecuteConfig, int>> GetEnginePriority(OpExecuteConfig opExecuteConfig);
+
 class SelectorEngine {
 public:
     static SelectorEngine* Global();
@@ -31,10 +36,17 @@ public:
     // 新选择器算子白名单: 本迭代仅支持 AllReduce/ReduceScatter/AllGather
     static bool IsOpSupported(HcclCMDType opType);
 
+    // 构建并缓存 CostModel：legacy=false 走 costmodel 管线；legacy=true 走老分支管线（step1-4、跳过
+    // topoPriority、tunerLoaded=false），使用独立 tag。
+    HcclResult InitCostModel(
+        HcclComm comm, TopoInfoWithNetLayerDetails* topoInfo, const OpParam& param, CostModel*& cm,
+        bool legacy = false);
+
+    // 生成 costModel 缓存 tag；legacy=true 使用独立前缀并携带完整 HostDpu 特性位，非 legacy 按 inline_reduce 位区分。
+    static std::string MakeCostModelTag(OpExecuteConfig engine, bool legacy = false, u32 allDpuSupportFeatures = 0);
+
 private:
     SelectorEngine() = default;
-
-    HcclResult InitCostModel(HcclComm comm, TopoInfoWithNetLayerDetails* topoInfo, OpParam& param, CostModel*& cm);
 
     // 调 tuner 改 cost: costModel 已物化 3D 名 + cost_table 生成时已初始化 ABI header + 插件改 cost
     // (未加载或空表跳过, 含 AllToAll(V/VC) dataType 特判);

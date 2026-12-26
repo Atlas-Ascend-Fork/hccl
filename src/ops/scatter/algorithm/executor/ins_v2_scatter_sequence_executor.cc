@@ -351,10 +351,15 @@ REGISTER_ALG_ATTRS(
 REGISTER_EXECUTOR_BY_TWO_TEMPS(
     HCCL_CMD_SCATTER, DpuScatterSequenceMeshNHRNDA, InsV2ScatterSequenceExecutor, TopoMatchTwoLevel,
     InsTempScatterMesh1D, InsTempScatterSequenceNHRNDA);
-REGISTER_ALG_ATTRS(DpuScatterSequenceMeshNHRNDA, topo.isSupportLevel0PcieMix = true;
-                   topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3;
-                   topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
-                   topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;);
+REGISTER_ALG_ATTRS(
+    DpuScatterSequenceMeshNHRNDA, topo.isSupportLevel0PcieMix = false; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };);
 
 // Scatter RHD（DPU 二级，preferred-only）：L0 绕路（MeshConcur 触发双物理层配对）+ L1 host DPU
 // RHD（老路径）。topoCustomCheck 恒 false：未配置被默认选路过滤，显式配置后软策略让位；

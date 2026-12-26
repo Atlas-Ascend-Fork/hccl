@@ -45,6 +45,32 @@ set(_includes ${CMAKE_CURRENT_SOURCE_DIR} ${_repo_root}/include ${_repo_root}/sr
     ${_repo_root}/src/ops/op_common/algorithm/template/ccu
     ${_repo_root}/src/ops/reduce_scatter/algorithm/template/ccu
     ${_repo_root}/src/ops/all_gather/algorithm/template/ccu
+    ${_repo_root}/src/ops/all_reduce/algorithm/template/aiv
+    ${_repo_root}/src/ops/all_gather/algorithm/template/aiv
+    ${_repo_root}/src/ops/reduce/algorithm/template/aiv
+    ${_repo_root}/src/ops/reduce_scatter/algorithm/template/aiv
+    ${_repo_root}/src/ops/broadcast/algorithm/template/aiv
+    ${_repo_root}/src/ops/scatter/algorithm/template/aiv
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/template/aiv
+    ${_repo_root}/src/ops/broadcast/algorithm/template/aicpu
+    ${_repo_root}/src/ops/scatter/algorithm/template/aicpu
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/template/aicpu
+    ${_repo_root}/src/ops/scatter/algorithm/template
+    ${_repo_root}/src/ops/broadcast/algorithm/template
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/template/ccu
+    ${_repo_root}/src/ops/all_reduce/algorithm/template/ccu
+    ${_repo_root}/src/ops/all_gather/algorithm/template/ccu
+    ${_repo_root}/src/ops/reduce/algorithm/template/ccu
+    ${_repo_root}/src/ops/reduce_scatter/algorithm/template/ccu
+    ${_repo_root}/src/ops/broadcast/algorithm/template/ccu
+    ${_repo_root}/src/ops/scatter/algorithm/template/ccu
+    ${_repo_root}/src/ops/all_reduce/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/all_gather/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/reduce/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/reduce_scatter/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/broadcast/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/scatter/algorithm/template/ccu/kernel
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/template/ccu/kernel
 )
 set(_cann "${ASCEND_CANN_PACKAGE_PATH}/${CMAKE_SYSTEM_PROCESSOR}-linux")
 list(APPEND _includes ${_cann}/include ${_cann}/include/hccl ${_cann}/include/acl
@@ -80,7 +106,20 @@ add_library(inline_reduce_registration OBJECT
     ${_repo_root}/src/ops/all_reduce/algorithm/executor/ins_v2_all_reduce_sequence_executor.cc
     ${_repo_root}/src/ops/all_reduce/algorithm/executor/ins_v2_all_reduce_sequence_executor_clos.cc
     ${_repo_root}/src/ops/reduce/algorithm/executor/ins_v2_reduce_sequence_executor.cc
-    ${_repo_root}/src/ops/reduce_scatter/algorithm/executor/ins_v2_reduce_scatter_sequence_executor.cc)
+    ${_repo_root}/src/ops/reduce_scatter/algorithm/executor/ins_v2_reduce_scatter_sequence_executor.cc
+    ${_repo_root}/src/ops/all_gather/algorithm/executor/ins_v2_all_gather_sequence_executor.cc
+    ${_repo_root}/src/ops/all_reduce/algorithm/executor/ins_v2_all_reduce_sole_executor.cc
+    ${_repo_root}/src/ops/reduce_scatter/algorithm/executor/ins_v2_reduce_scatter_sole_executor.cc
+    ${_repo_root}/src/ops/all_gather/algorithm/executor/ins_v2_all_gather_sole_executor.cc
+    ${_repo_root}/src/ops/broadcast/algorithm/executor/ins_v2_broadcast_sole_executor.cc
+    ${_repo_root}/src/ops/reduce/algorithm/executor/reduce_sole_executor.cc
+    ${_repo_root}/src/ops/scatter/algorithm/executor/ins_v2_scatter_sole_executor.cc
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/executor/ins_v2_all_to_all_v_sole_executor.cc
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/executor/ins_all_to_all_v_sole_executor.cc
+    ${_repo_root}/src/ops/all_to_all_v/algorithm/executor/ins_v2_all_to_all_v_serial_sole_executor.cc
+    ${_repo_root}/src/ops/broadcast/algorithm/executor/ins_v2_broadcast_sequence_executor.cc
+    ${_repo_root}/src/ops/scatter/algorithm/executor/ins_v2_scatter_sequence_executor.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inline_reduce_topo_stubs.cc)
 configure_inline_reduce_ut(inline_reduce_registration)
 target_compile_options(inline_reduce_registration PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/registration_stub.h)
 
@@ -97,6 +136,7 @@ add_library(inline_reduce_selector_support OBJECT
     ${_repo_root}/src/ops/op_common/selector/cost_table.cc
     ${_repo_root}/src/ops/op_common/selector/selector_engine.cc
     ${_repo_root}/src/ops/op_common/selector/auto_selector_base.cc
+    ${_repo_root}/src/ops/op_common/selector/execute_selector.cc
     ${_repo_root}/src/ops/all_reduce/selector/all_reduce_auto_selector.cc
     ${_repo_root}/src/ops/reduce/selector/reduce_auto_selector.cc
     ${_repo_root}/src/ops/reduce_scatter/selector/reduce_scatter_auto_selector.cc)

@@ -79,3 +79,18 @@ HcclResult HcclGetHcclBuffer(HcclComm comm, void** buffer, uint64_t* size)
     }
     return HCCL_SUCCESS;
 }
+
+// CLOS CCU attrs opPrecondCheck 内联调用 AutoSelectorBase::CanUseClosCcuSoleMesh 时引用，
+// 本 UT 只校验 attrs 注册，不实际建链，桩返回不支持即可满足链接。
+extern "C" {
+HcclResult HcclRankGraphGetLayers(HcclComm, uint32_t**, uint32_t*) { return HCCL_E_NOT_SUPPORT; }
+HcclResult HcclRankGraphGetRanksByLayer(HcclComm, uint32_t, uint32_t**, uint32_t*) { return HCCL_E_NOT_SUPPORT; }
+HcclResult HcclRankGraphGetLinks(HcclComm, uint32_t, uint32_t, uint32_t, CommLink**, uint32_t*)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+HcclResult HcclRankGraphGetEndpointInfo(HcclComm, uint32_t, const EndpointDesc*, EndpointAttr, uint32_t, void*)
+{
+    return HCCL_E_NOT_SUPPORT;
+}
+}

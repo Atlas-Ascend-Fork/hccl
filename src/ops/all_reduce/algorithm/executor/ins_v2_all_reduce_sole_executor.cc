@@ -548,8 +548,9 @@ REGISTER_EXEC_V2(
     CcuTempAllReduceMeshMem2Mem1D);
 REGISTER_ALG_ATTRS(
     CcuSchedAllReduceSoleMesh, topo.maxTopoLevelNum = TOPO_LEVEL_NUM_2;
-    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS; topo.isSupportLevel0PcieMix = true;
-    topo.requireAllMeshConnected = true; topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE; op.isSupportProd = false;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
+    topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE; op.isSupportProd = false;
     op.unsupportedDataTypes
     = {HcclDataType::HCCL_DATA_TYPE_INT8, HcclDataType::HCCL_DATA_TYPE_INT64, HcclDataType::HCCL_DATA_TYPE_UINT64,
        HcclDataType::HCCL_DATA_TYPE_FP64};
@@ -561,6 +562,10 @@ REGISTER_ALG_ATTRS(
             bool isEqual = false;
             AutoSelectorBase::CheckMeshNumEqualToClosNum(topo, isEqual);
             return isEqual && topo->userRankSize <= 4;
+        }
+        if (topo->level0Topo == Level0Shape::CLOS) {
+            return topo->topoLevelNums == TOPO_LEVEL_NUM_1 && !topo->level0PcieMix
+                   && AutoSelectorBase::IsLevel0SingleClosInst(topo);
         }
         return true;
     });

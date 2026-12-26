@@ -13,6 +13,7 @@
 #include <algorithm>
 #include "alg_attrs_registry.h"
 #include "coll_alg_v2_exec_registry.h"
+#include "op_common.h"
 #include "ins_temp_dpu_alltoall_mesh_nda.h"
 #include "topo_match_one_level.h"
 
@@ -193,24 +194,44 @@ AlgNetMeta InsV2AlltoAllVSerialSoleExecutor<AlgTopoMatch, InsAlgTemplate>::GetAl
 REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_ALLTOALL, DpuAllToAllSoleMeshNDA, InsV2AlltoAllVSerialSoleExecutor, TopoMatchOneLevel,
     InsTempDpuAlltoAllMeshNda);
-REGISTER_ALG_ATTRS(DpuAllToAllSoleMeshNDA, topo.isSupportLevel0PcieMix = true; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
-                   topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
-                   topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS; op.isSupportInplace = false;);
+REGISTER_ALG_ATTRS(
+    DpuAllToAllSoleMeshNDA, topo.isSupportLevel0PcieMix = false; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };
+    op.isSupportInplace = false;);
 
 REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_ALLTOALLV, DpuAllToAllVSoleMeshNDA, InsV2AlltoAllVSerialSoleExecutor, TopoMatchOneLevel,
     InsTempDpuAlltoAllMeshNda);
-REGISTER_ALG_ATTRS(DpuAllToAllVSoleMeshNDA, topo.isSupportLevel0PcieMix = true; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
-                   topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
-                   topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS; op.isSupportInplace = false;);
+REGISTER_ALG_ATTRS(
+    DpuAllToAllVSoleMeshNDA, topo.isSupportLevel0PcieMix = false; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };
+    op.isSupportInplace = false;);
 
 REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_ALLTOALLVC, DpuAllToAllVCSoleMeshNDA, InsV2AlltoAllVSerialSoleExecutor, TopoMatchOneLevel,
     InsTempDpuAlltoAllMeshNda);
-REGISTER_ALG_ATTRS(DpuAllToAllVCSoleMeshNDA, topo.isSupportLevel0PcieMix = true;
-                   topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3;
-                   topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
-                   topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS; op.isSupportInplace = false;);
+REGISTER_ALG_ATTRS(
+    DpuAllToAllVCSoleMeshNDA, topo.isSupportLevel0PcieMix = false; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };
+    op.isSupportInplace = false;);
 #endif
 
 } // namespace ops_hccl

@@ -12,6 +12,7 @@
 #include "ins_temp_send_dpu.h"
 #include "ins_temp_send_nda.h"
 #include "alg_attrs_registry.h"
+#include "op_common.h"
 
 namespace ops_hccl {
 template <typename InsAlgTemplate>
@@ -201,8 +202,13 @@ REGISTER_ALG_ATTRS(
 REGISTER_EXECUTOR_IMPL_NO_TOPOMATCH(
     HcclCMDType::HCCL_CMD_SEND, DpuSendSoleMeshNDA, InsV2SendSoleExecutor, InsTempSendNda);
 REGISTER_ALG_ATTRS(
-    DpuSendSoleMeshNDA, topo.isSupportLevel0PcieMix = true; topo.isHostDpuOnly = true;
+    DpuSendSoleMeshNDA, topo.isSupportLevel0PcieMix = false; topo.isHostDpuOnly = true;
     topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };
     op.opCustomCheck = [](const OpParam& opParam, const TopoInfoWithNetLayerDetails* topo) -> bool {
         return !IsHostNicToDeviceNicLink(opParam, topo);
     };

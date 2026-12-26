@@ -426,7 +426,8 @@ REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_REDUCE_SCATTER, AicpuReduceScatterSoleNHR, InsV2ReduceScatterSoleExecutor, TopoMatchOneLevel,
     InsTempReduceScatterNHR);
 REGISTER_ALG_ATTRS(
-    AicpuReduceScatterSoleNHR, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS;
+    AicpuReduceScatterSoleNHR,
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
     topo.isSupportLevel1Nhr = true; op.isSupportProd = false; op.unsupportedDataTypes = UNSUPPORTED_64BIT;
     op.isSupportSymmetricMemory = true;
     // 单级 MESH_1D 拒绝为选路偏好(该场景默认由 SoleMesh 承接), 与 AicpuAllGatherSoleNHR 拆分口径一致留软策略
@@ -530,7 +531,8 @@ REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_REDUCE_SCATTER, CcuSchedReduceScatterSoleMesh, InsV2ReduceScatterSoleExecutor,
     TopoMatchOneLevel, CcuTempReduceScatterMesh1DMem2Mem);
 REGISTER_ALG_ATTRS(
-    CcuSchedReduceScatterSoleMesh, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS;
+    CcuSchedReduceScatterSoleMesh,
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
     topo.maxTopoLevelNum = TOPO_LEVEL_NUM_2; op.isSupportProd = false;
     op.unsupportedDataTypes = UNSUPPORTED_INT8_AND_64BIT; op.isSupportInplace = false;
     topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
@@ -546,6 +548,10 @@ REGISTER_ALG_ATTRS(
             bool isEqual = false;
             AutoSelectorBase::CheckMeshNumEqualToClosNum(topo, isEqual);
             return isEqual && topo->userRankSize <= 4;
+        }
+        if (topo->level0Topo == Level0Shape::CLOS) {
+            return topo->topoLevelNums == TOPO_LEVEL_NUM_1 && !topo->level0PcieMix
+                   && AutoSelectorBase::IsLevel0SingleClosInst(topo);
         }
         return true;
     });

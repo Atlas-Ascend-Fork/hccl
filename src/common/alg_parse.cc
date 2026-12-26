@@ -80,7 +80,9 @@ static const std::map<std::string, std::string>& AlgoTypes()
            {"meshmultijetty", "MeshMultiJetty"},
            {"meshconcurrent", "MeshConcurrent"},
            {"pairwise", "Pairwise"},
-           {"rhd", "RHD"}};
+           {"rhd", "RHD"},
+           {"nhrnda", "NHRNDA"},
+           {"meshnda", "MeshNDA"}};
     return types;
 }
 
@@ -770,31 +772,49 @@ UpdateCostModelWithAlgo(const HcclAlgoParser& algoParser, CostModel& model, cons
     return HCCL_SUCCESS;
 }
 
-HcclResult MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames)
+void ReadHcclAlgoConfig(HcclComm comm, std::string& algoConfig, bool& fromEnv, HcclResult& commGetRet)
 {
-    // 获取配置：通信域 hcclAlgo 优先，其次环境变量 HCCL_ALGO
-    std::string algoConfig;
-    HcclResult ret = HcclGetHcclAlgo(comm, algoConfig);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_WARNING("[MarkHcclAlgoPriority] HcclGetHcclAlgo failed, ret[%d], try env variable.", ret);
+    algoConfig.clear();
+    fromEnv = false;
+    commGetRet = HcclGetHcclAlgo(comm, algoConfig);
+    if (commGetRet != HCCL_SUCCESS) {
         algoConfig.clear();
     }
-
-    bool fromEnv = false;
     if (algoConfig.empty()) {
         algoConfig = GetEnv("HCCL_ALGO");
         if (algoConfig == "EmptyString") {
-            // 本函数位于每算子选路路径（每次选路都会调用），读取结果用static只打印一次：
-            // RUN通道不随用户日志级别关闭（对齐hcomm官方，日志级别调高后检索口径不失效）
-            static std::atomic<bool> hcclAlgoNotSetLogged{false};
-            if (!hcclAlgoNotSetLogged.exchange(true)) {
-                HCCL_RUN_INFO("[HCCL_ENV][MarkHcclAlgoPriority] HCCL_ALGO is not set, skip marking.");
-            }
-            return HCCL_SUCCESS;
+            algoConfig.clear();
+            return;
         }
+        fromEnv = true;
+    }
+}
+
+HcclResult
+MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames, bool legacy)
+{
+    // 获取配置：通信域 hcclAlgo 优先，其次环境变量 HCCL_ALGO
+    std::string algoConfig;
+    bool fromEnv = false;
+    HcclResult commGetRet = HCCL_SUCCESS;
+    ReadHcclAlgoConfig(comm, algoConfig, fromEnv, commGetRet);
+    if (commGetRet != HCCL_SUCCESS) {
+        HCCL_WARNING(
+            "[MarkHcclAlgoPriority] HcclGetHcclAlgo failed, ret[%d], try env variable.", static_cast<int>(commGetRet));
+    }
+
+    if (algoConfig.empty()) {
+        // 本函数位于每算子选路路径（每次选路都会调用），读取结果用static只打印一次：
+        // RUN通道不随用户日志级别关闭（对齐hcomm官方，日志级别调高后检索口径不失效）
+        static std::atomic<bool> hcclAlgoNotSetLogged{false};
+        if (!hcclAlgoNotSetLogged.exchange(true)) {
+            HCCL_RUN_INFO("[HCCL_ENV][MarkHcclAlgoPriority] HCCL_ALGO is not set, skip marking.");
+        }
+        return HCCL_SUCCESS;
+    }
+    if (fromEnv) {
         // 环境变量来源：按hcomm externalinput的[HCCL_ENV]官方句式打印（标签在前、RUN通道），static防每算子刷屏；
         // hcomm legacy的同文案打印回收后本行成为HCCL_ALGO唯一打印
-        fromEnv = true;
         static std::atomic<bool> hcclAlgoEnvLogged{false};
         if (!hcclAlgoEnvLogged.exchange(true)) {
             HCCL_RUN_INFO("[HCCL_ENV][MarkHcclAlgoPriority] HCCL_ALGO set by environment to [%s]", algoConfig.c_str());
@@ -803,6 +823,7 @@ HcclResult MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<
         HCCL_INFO("[MarkHcclAlgoPriority] use comm algo config: [%s]", algoConfig.c_str());
     }
 
+    HcclResult ret = HCCL_SUCCESS;
     // 解析算法配置
     HcclAlgoParser algoParser;
     ret = algoParser.Parser(algoConfig);
@@ -832,8 +853,27 @@ HcclResult MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<
         return HCCL_SUCCESS;
     }
 
+    HcclAlgoParser filteredParser;
+    const HcclAlgoParser* parserForUpdate = &algoParser;
+    if (legacy) {
+        for (const auto& exec : algoParser.executorList) {
+            if (!exec.enable) {
+                continue;
+            }
+            const bool hasNegatedAlgo
+                = std::any_of(exec.algoList.begin(), exec.algoList.end(), [](const HcclAlgo& algo) {
+                      return !algo.enable;
+                  });
+            if (hasNegatedAlgo) {
+                continue;
+            }
+            filteredParser.executorList.push_back(exec);
+        }
+        parserForUpdate = &filteredParser;
+    }
+
     // 按 HCCL_ALGO 配置打优先级(只提供优先级, 不强制过滤)
-    ret = UpdateCostModelWithAlgo(algoParser, cm, candidateEngineNames);
+    ret = UpdateCostModelWithAlgo(*parserForUpdate, cm, candidateEngineNames);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[MarkHcclAlgoPriority] UpdateCostModelWithAlgo failed, ret[%d].", ret);
         return ret;

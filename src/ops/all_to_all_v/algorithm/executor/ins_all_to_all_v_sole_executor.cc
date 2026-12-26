@@ -294,19 +294,26 @@ REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_ALLTOALLV, CcuSchedAllToAllVSoleMesh, InsAlltoAllVSoleExecutor, TopoMatchOneLevel,
     CcuTempAlltoAllVMesh1D);
 REGISTER_ALG_ATTRS(
-    CcuSchedAllToAllVSoleMesh, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS;
+    CcuSchedAllToAllVSoleMesh,
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
     topo.maxTopoLevelNum = TOPO_LEVEL_NUM_2; topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
     topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* t) -> bool {
         if (t->level2UbRtp) {
             return false;
         }
-        if (t->topoLevelNums > 1 && t->userRankSize > A2AV_CCU_RANK_THRESHOLD) {
+        if (t->topoLevelNums > 1 && t->level0Topo != Level0Shape::CLOS && t->userRankSize > A2AV_CCU_RANK_THRESHOLD) {
             return false;
         }
         if (t->topoLevelNums == 1 && t->level0Topo == Level0Shape::MESH_1D_CLOS
             && (!t->level0PcieMix || !AutoSelectorBase::IsLayerAllConnetedWithTopo(t, 0, CommTopo::COMM_TOPO_1DMESH))) {
             return false;
+        }
+        return true;
+    };
+    op.opPrecondCheck = [](const OpParam& param, const TopoInfoWithNetLayerDetails* t) -> bool {
+        if (t->level0Topo == Level0Shape::CLOS) {
+            return AutoSelectorBase::CanUseClosCcuSoleMesh(param, t, t->topoLevelNums > TOPO_LEVEL_NUM_1);
         }
         return true;
     };
@@ -322,8 +329,9 @@ REGISTER_EXEC_V2(
     HcclCMDType::HCCL_CMD_ALLTOALLVC, CcuSchedAllToAllVCSoleMesh, InsAlltoAllVSoleExecutor, TopoMatchOneLevel,
     CcuTempAlltoAllVMesh1D);
 REGISTER_ALG_ATTRS(
-    CcuSchedAllToAllVCSoleMesh, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS;
-    topo.maxTopoLevelNum = 1;
+    CcuSchedAllToAllVCSoleMesh,
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_2;
     topo.supportLevel0MeshTypes = MESH_TYPE_NOT_MESH | MESH_TYPE_SINGLE_DIE | MESH_TYPE_TWO_DIE_REGULAR;
     topo.isSupport2DieFullMesh = true; topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
     topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE;
@@ -331,9 +339,18 @@ REGISTER_ALG_ATTRS(
         if (t->level2UbRtp) {
             return false;
         }
+        if (t->topoLevelNums > TOPO_LEVEL_NUM_1 && t->level0Topo != Level0Shape::CLOS) {
+            return false;
+        }
         if (t->level0Topo == Level0Shape::MESH_1D_CLOS
             && (!t->level0PcieMix || !AutoSelectorBase::IsLayerAllConnetedWithTopo(t, 0, CommTopo::COMM_TOPO_1DMESH))) {
             return false;
+        }
+        return true;
+    };
+    op.opPrecondCheck = [](const OpParam& param, const TopoInfoWithNetLayerDetails* t) -> bool {
+        if (t->level0Topo == Level0Shape::CLOS) {
+            return AutoSelectorBase::CanUseClosCcuSoleMesh(param, t, t->topoLevelNums > TOPO_LEVEL_NUM_1);
         }
         return true;
     };);

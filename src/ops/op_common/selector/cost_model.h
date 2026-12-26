@@ -154,6 +154,12 @@ public:
         HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo,
         const std::vector<OpExecuteConfig>& candidateEngines, const std::vector<std::string>& candidatePrefixes);
 
+    // 老分支复用 costmodel 管线 step1-4（InitModel → FilterByEngine → HCCL_ALGO 打标 → topo 过滤+标定），
+    // 跳过 step5 topoPriority；tunerLoaded 固定按未加载处理。
+    static HcclResult GenerateLegacyCostModel(
+        HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo,
+        const std::vector<OpExecuteConfig>& candidateEngines, const std::vector<std::string>& candidatePrefixes);
+
     static void FreeCostModel(CostModel& costModel);
     void InitBandwidth();
     void InitDpuSftCost();
@@ -196,11 +202,11 @@ private:
     // step2: 引擎过滤(非候选引擎/无名/无 attrs 条目 count 置 0)
     static void FilterByEngine(CostModel& cm, const std::vector<OpExecuteConfig>& candidateEngines);
     // step3: HCCL_ALGO 打标(preferred=+1/否定=-1), 只打标不过滤
-    static HcclResult
-    ApplyHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidatePrefixes);
+    static HcclResult ApplyHcclAlgoPriority(
+        HcclComm comm, CostModel& cm, const std::vector<std::string>& candidatePrefixes, bool legacy = false);
     // step4: topo 过滤 + cost 标定, 原地压缩(count 变为幸存条目数)
-    static HcclResult
-    FilterByTopoAndCalibrate(HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo);
+    static HcclResult FilterByTopoAndCalibrate(
+        HcclComm comm, CostModel& cm, const OpParam& param, TopoInfoWithNetLayerDetails* topoInfo, bool tunerLoaded);
     // step5: topoPriority 排他
     static void ApplyTopoPriority(CostModel& costModel, const TopoInfoWithNetLayerDetails* topoInfo);
 

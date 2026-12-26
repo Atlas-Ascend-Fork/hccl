@@ -61,6 +61,8 @@ inline constexpr std::array<DeterministicCase, 12> DETERMINISTIC_CASES
         {"int16", HCCL_DATA_TYPE_INT16, HCCL_REDUCE_SUM, 3, STRICT, true}}};
 
 void ResetSelectorState();
+void ResetUtClosGraph();
+void SetUtClosGraph(u32 rankSize, bool multiDie = false, bool wrongProtocol = false);
 void SetPrimitiveAvailable(bool available);
 void SetNdaSupported(bool supported);
 // Inject the result of whole-domain capability negotiation independently of dlsym.

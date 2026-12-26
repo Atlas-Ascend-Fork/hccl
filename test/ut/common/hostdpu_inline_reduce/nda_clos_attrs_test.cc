@@ -13,6 +13,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "alg_attrs_registry.h"
 #include "cost_model.h"
@@ -20,17 +21,29 @@
 
 namespace {
 using inline_reduce_ut::ResetSelectorState;
+using inline_reduce_ut::ResetUtClosGraph;
+using inline_reduce_ut::SetNdaCapability;
+using inline_reduce_ut::SetUtClosGraph;
 using ops_hccl::AlgAttrs;
 using ops_hccl::AlgAttrsRegistry;
 using ops_hccl::CheckAlgoMatchTopoWithReason;
 using ops_hccl::LEVEL0_TOPO_CLOS;
+using ops_hccl::LEVEL0_TOPO_MESH_1D_CLOS;
 using ops_hccl::Level0Shape;
+using ops_hccl::OpParam;
+using ops_hccl::TOPO_LEVEL_NUM_1;
+using ops_hccl::TOPO_LEVEL_NUM_2;
 using ops_hccl::TOPO_LEVEL_NUM_3;
 using ops_hccl::TopoInfoWithNetLayerDetails;
 using ops_hccl::UNSUPPORTED_64BIT;
 
 constexpr const char* AR_NDA = "DpuAllReduceSequenceNHRNHRNDA";
 constexpr const char* RS_NDA = "DpuReduceScatterSequenceNHRMeshNDA";
+constexpr const char* LEGACY_NDA_ALGOS[] = {
+    "DpuAllReduceSequenceMeshNHRNDA",
+    "DpuReduceSequenceMeshNHRNDA",
+    "DpuReduceScatterSequenceMeshMeshNDA",
+};
 
 TopoInfoWithNetLayerDetails MakeClosTopo(bool pcieMix, HcclDevType devType = HcclDevType::DEV_TYPE_950)
 {
@@ -43,6 +56,21 @@ TopoInfoWithNetLayerDetails MakeClosTopo(bool pcieMix, HcclDevType devType = Hcc
     topo.level0Topo = Level0Shape::CLOS;
     topo.level0PcieMix = pcieMix;
     topo.netLayerDetails.localNetInsSizeOfLayer = {8, 2};
+    return topo;
+}
+
+TopoInfoWithNetLayerDetails MakeCcuClosTopo(bool pcieMix, u32 topoLevelNums = TOPO_LEVEL_NUM_1)
+{
+    TopoInfoWithNetLayerDetails topo{};
+    topo.deviceType = HcclDevType::DEV_TYPE_950;
+    topo.userRankSize = 8;
+    topo.deviceNumPerModule = 8;
+    topo.topoLevelNums = topoLevelNums;
+    topo.level0Topo = Level0Shape::CLOS;
+    topo.level0PcieMix = pcieMix;
+    topo.netLayerDetails.localNetInsSizeOfLayer = {8, 2};
+    topo.topoInstDetailsOfLayer.resize(1);
+    topo.topoInstDetailsOfLayer[0].rankNumForTopoType[CommTopo::COMM_TOPO_CLOS] = {topo.userRankSize};
     return topo;
 }
 
@@ -93,6 +121,170 @@ TEST_F(NdaClosAttrsTest, PreconditionsCheckNdaSupport)
         auto noNdaTopo = MakeClosTopo(false);
         inline_reduce_ut::SetNdaCapability(noNdaTopo, false);
         EXPECT_FALSE(attrs->topo.topoPrecondCheck(&noNdaTopo));
+    }
+}
+
+TEST_F(NdaClosAttrsTest, LegacyNdaAlgosHaveClosAndNdaPreconditions)
+{
+    for (const char* algName : LEGACY_NDA_ALGOS) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_EQ(attrs->topo.supportLevel0Topos, LEVEL0_TOPO_CLOS | LEVEL0_TOPO_MESH_1D_CLOS);
+        EXPECT_EQ(attrs->topo.supportDevTypes, std::set<HcclDevType>{HcclDevType::DEV_TYPE_950});
+        EXPECT_FALSE(attrs->topo.isSupportLevel0PcieMix);
+        EXPECT_NE(attrs->topo.topoPrecondCheck, nullptr);
+
+        auto supportedTopo = MakeClosTopo(false);
+        SetNdaCapability(supportedTopo, true);
+        EXPECT_TRUE(CheckAlgoMatchTopoWithReason(algName, &supportedTopo, false).matched);
+
+        auto noNdaTopo = MakeClosTopo(false);
+        SetNdaCapability(noNdaTopo, false);
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &noNdaTopo, false).matched);
+
+        auto pcieMixTopo = MakeClosTopo(true);
+        SetNdaCapability(pcieMixTopo, true);
+        auto pcieMixResult = CheckAlgoMatchTopoWithReason(algName, &pcieMixTopo, false);
+        EXPECT_FALSE(pcieMixResult.matched);
+        EXPECT_EQ(pcieMixResult.reason, "level0PcieMix=true, isSupportLevel0PcieMix=false");
+    }
+}
+
+TEST_F(NdaClosAttrsTest, ClosCcuAlgosSupportClosAndGuards)
+{
+    const char* singleLevelAlgos[] = {
+        "CcuSchedAllReduceSoleMesh", "CcuSchedReduceScatterSoleMesh", "CcuSchedAllGatherSoleMesh",
+        "CcuSchedBroadcastSoleMesh", "CcuSchedReduceSoleMesh",        "CcuSchedScatterSoleMesh",
+    };
+    for (const char* algName : singleLevelAlgos) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_NE(attrs->topo.supportLevel0Topos & LEVEL0_TOPO_CLOS, 0);
+        auto topo = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_1);
+        EXPECT_TRUE(CheckAlgoMatchTopoWithReason(algName, &topo, false).matched);
+        auto pcieMixTopo = MakeCcuClosTopo(true, TOPO_LEVEL_NUM_1);
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &pcieMixTopo, false).matched);
+        auto multiTopo = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_2);
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &multiTopo, false).matched);
+    }
+
+    const char* multiLevelAlgos[] = {
+        "CcuSchedAllToAllSoleMesh",
+        "CcuSchedAllToAllVSoleMesh",
+        "CcuSchedAllToAllVCSoleMesh",
+    };
+    for (const char* algName : multiLevelAlgos) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_NE(attrs->topo.supportLevel0Topos & LEVEL0_TOPO_CLOS, 0);
+        auto topo1 = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_1);
+        EXPECT_TRUE(CheckAlgoMatchTopoWithReason(algName, &topo1, false).matched);
+        auto topo2 = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_2);
+        EXPECT_TRUE(CheckAlgoMatchTopoWithReason(algName, &topo2, false).matched);
+    }
+
+    for (const char* algName : {"CcuSchedAllToAllSoleMesh", "CcuSchedAllToAllVCSoleMesh"}) {
+        SCOPED_TRACE(algName);
+        auto topo = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_2);
+        topo.level0Topo = Level0Shape::MESH_1D_CLOS;
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &topo, false).matched);
+
+        auto meshTopo = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_2);
+        meshTopo.level0Topo = Level0Shape::MESH_1D;
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &meshTopo, false).matched);
+    }
+}
+
+TEST_F(NdaClosAttrsTest, AllGatherNhrNhrNdaRejectsTwoLevelClos)
+{
+    constexpr const char* ALG_NAME = "DpuAllGatherSequenceNHRNHRNDA";
+    const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(ALG_NAME);
+    ASSERT_NE(attrs, nullptr);
+    auto twoLevel = MakeClosTopo(false);
+    twoLevel.topoLevelNums = TOPO_LEVEL_NUM_2;
+    SetNdaCapability(twoLevel, true);
+    EXPECT_FALSE(CheckAlgoMatchTopoWithReason(ALG_NAME, &twoLevel, false).matched);
+    auto threeLevel = MakeClosTopo(false);
+    threeLevel.topoLevelNums = TOPO_LEVEL_NUM_3;
+    SetNdaCapability(threeLevel, true);
+    EXPECT_TRUE(CheckAlgoMatchTopoWithReason(ALG_NAME, &threeLevel, false).matched);
+}
+
+TEST_F(NdaClosAttrsTest, ClosSoleNhrAndBroadcastScatterNdaAttrs)
+{
+    for (const char* algName : {"AicpuAllGatherSoleNHR", "AicpuReduceScatterSoleNHR"}) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_NE(attrs->topo.supportLevel0Topos & LEVEL0_TOPO_CLOS, 0);
+    }
+
+    for (const char* algName : {"DpuBroadcastSequenceMeshNHRNDA", "DpuScatterSequenceMeshNHRNDA"}) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        EXPECT_EQ(attrs->topo.supportLevel0Topos, LEVEL0_TOPO_CLOS | LEVEL0_TOPO_MESH_1D_CLOS);
+        EXPECT_EQ(attrs->topo.supportDevTypes, std::set<HcclDevType>{HcclDevType::DEV_TYPE_950});
+        EXPECT_FALSE(attrs->topo.isSupportLevel0PcieMix);
+        ASSERT_NE(attrs->topo.topoPrecondCheck, nullptr);
+
+        auto supportedTopo = MakeClosTopo(false);
+        SetNdaCapability(supportedTopo, true);
+        EXPECT_TRUE(CheckAlgoMatchTopoWithReason(algName, &supportedTopo, false).matched);
+
+        auto noNdaTopo = MakeClosTopo(false);
+        SetNdaCapability(noNdaTopo, false);
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &noNdaTopo, false).matched);
+
+        auto pcieMixTopo = MakeClosTopo(true);
+        SetNdaCapability(pcieMixTopo, true);
+        EXPECT_FALSE(CheckAlgoMatchTopoWithReason(algName, &pcieMixTopo, false).matched);
+    }
+}
+
+TEST_F(NdaClosAttrsTest, ClosCcuAlgosOpPrecondCheckUsesClosGraph)
+{
+    for (const char* algName :
+         {"CcuSchedAllToAllSoleMesh", "CcuSchedAllToAllVSoleMesh", "CcuSchedAllToAllVCSoleMesh"}) {
+        SCOPED_TRACE(algName);
+        const AlgAttrs* attrs = AlgAttrsRegistry::Instance().Get(algName);
+        ASSERT_NE(attrs, nullptr);
+        ASSERT_NE(attrs->op.opPrecondCheck, nullptr);
+        OpParam param{};
+        param.hcclComm = reinterpret_cast<HcclComm>(0x5151);
+        param.opType = attrs->opType;
+        auto topo = MakeCcuClosTopo(false, TOPO_LEVEL_NUM_1);
+
+        SetUtClosGraph(8, false, false);
+#if CANN_VERSION_NUM >= CANN_VERSION(9, 1, 0)
+        EXPECT_TRUE(attrs->op.opPrecondCheck(param, &topo));
+#else
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+#endif
+
+        topo.isUBX = true;
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+        topo.isUBX = false;
+
+        topo.level0PcieMix = true;
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+        topo.level0PcieMix = false;
+
+        topo.userRankSize = 129;
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+        topo.userRankSize = 8;
+
+        SetUtClosGraph(8, true, false);
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+
+        SetUtClosGraph(8, false, true);
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
+
+        ResetUtClosGraph();
+        EXPECT_FALSE(attrs->op.opPrecondCheck(param, &topo));
     }
 }
 

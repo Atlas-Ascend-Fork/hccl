@@ -76,7 +76,8 @@ typedef struct {
 } CostModel;
 
 // 按 HCCL_ALGO 配置打优先级(正向=1/否定=-1), 只提供优先级不强制过滤
-HcclResult MarkHcclAlgoPriority(HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames);
+HcclResult MarkHcclAlgoPriority(
+    HcclComm comm, CostModel& cm, const std::vector<std::string>& candidateEngineNames, bool legacy = false);
 
 HcclResult UpdateCostModelWithAlgo(
     const HcclAlgoParser& algoParser, CostModel& model, const std::vector<std::string>& engineTypes);

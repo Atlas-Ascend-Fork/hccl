@@ -460,11 +460,15 @@ REGISTER_EXEC_V2(
     CcuTempScatterMesh1D);
 REGISTER_ALG_ATTRS(
     CcuSchedScatterSoleMesh, topo.maxTopoLevelNum = 1;
-    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS; topo.isSupportLevel0PcieMix = true;
-    topo.requireAllMeshConnected = true; topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE; op.isSupportInplace = false;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.isSupportLevel0PcieMix = true; topo.requireAllMeshConnected = true;
+    topo.maxSupportRankSize = CCU_MESH_MAX_RANK_SIZE; op.isSupportInplace = false;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
         if (topo->level0Topo == Level0Shape::MESH_1D_CLOS) {
             return AutoSelectorBase::IsLayerAllConnetedWithTopo(topo, 0, CommTopo::COMM_TOPO_1DMESH);
+        }
+        if (topo->level0Topo == Level0Shape::CLOS) {
+            return !topo->level0PcieMix && AutoSelectorBase::IsLevel0SingleClosInst(topo);
         }
         return true;
     });

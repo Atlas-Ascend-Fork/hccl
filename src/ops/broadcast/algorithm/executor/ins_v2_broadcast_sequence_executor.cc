@@ -555,8 +555,13 @@ REGISTER_ALG_ATTRS(
 REGISTER_EXECUTOR_BY_FOUR_TEMPS(
     HCCL_CMD_BROADCAST, DpuBroadcastSequenceMeshNHRNDA, InsV2BroadcastSequenceExecutor, TopoMatchTwoLevel,
     InsTempScatterMesh1DIntra, InsTempScatterNHRNDAInter, InsTempAllGatherNHRNDAInter, InsTempAllGatherMesh1DIntra);
-REGISTER_ALG_ATTRS(DpuBroadcastSequenceMeshNHRNDA, topo.isSupportLevel0PcieMix = true;
-                   topo.minTopoLevelNum = TOPO_LEVEL_NUM_2; topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3;
-                   topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
-                   topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D | LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;);
+REGISTER_ALG_ATTRS(
+    DpuBroadcastSequenceMeshNHRNDA, topo.isSupportLevel0PcieMix = false; topo.minTopoLevelNum = TOPO_LEVEL_NUM_2;
+    topo.maxTopoLevelNum = TOPO_LEVEL_NUM_3; topo.isHostDpuOnly = true; topo.isSupportLevel1Nhr = true;
+    topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.supportDevTypes = {HcclDevType::DEV_TYPE_950};
+    topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
+    };);
 } // namespace ops_hccl

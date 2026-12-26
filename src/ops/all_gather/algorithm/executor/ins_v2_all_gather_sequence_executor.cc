@@ -381,18 +381,28 @@ REGISTER_EXECUTOR_BY_TWO_TEMPS(
     HcclCMDType::HCCL_CMD_ALLGATHER, DpuAllGatherSequenceNHRNHRNDA, InsV2AllGatherSequenceExecutor, TopoMatchTwoLevel,
     InsTempAllGatherNHR, InsTempAllGatherNHRNDA);
 REGISTER_ALG_ATTRS(
-    DpuAllGatherSequenceNHRNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS; topo.isHostDpuOnly = true;
+    DpuAllGatherSequenceNHRNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.isHostDpuOnly = true; topo.supportDevTypes = {HcclDevType::DEV_TYPE_950}; topo.isSupportLevel0PcieMix = false;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
-        return !topo->level0PcieMix;
+        bool isSupportNda = false;
+        if (CheckSupportNda(nullptr, topo, isSupportNda) != HCCL_SUCCESS || !isSupportNda) {
+            return false;
+        }
+        if (topo->level0Topo == Level0Shape::CLOS && topo->topoLevelNums < TOPO_LEVEL_NUM_3) {
+            return false;
+        }
+        return true;
     });
 
 REGISTER_EXECUTOR_BY_TWO_TEMPS(
     HcclCMDType::HCCL_CMD_ALLGATHER, DpuAllGatherSequenceMeshNHRNDA, InsV2AllGatherSequenceExecutor, TopoMatchTwoLevel,
     InsTempAllGatherMesh1D, InsTempAllGatherNHRNDA);
 REGISTER_ALG_ATTRS(
-    DpuAllGatherSequenceMeshNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS; topo.isHostDpuOnly = true;
+    DpuAllGatherSequenceMeshNHRNDA, topo.supportLevel0Topos = LEVEL0_TOPO_MESH_1D_CLOS | LEVEL0_TOPO_CLOS;
+    topo.isHostDpuOnly = true; topo.supportDevTypes = {HcclDevType::DEV_TYPE_950}; topo.isSupportLevel0PcieMix = false;
     topo.topoPrecondCheck = [](const TopoInfoWithNetLayerDetails* topo) -> bool {
-        return !topo->level0PcieMix;
+        bool isSupportNda = false;
+        return CheckSupportNda(nullptr, topo, isSupportNda) == HCCL_SUCCESS && isSupportNda;
     });
 
 REGISTER_EXECUTOR_BY_TWO_TEMPS(

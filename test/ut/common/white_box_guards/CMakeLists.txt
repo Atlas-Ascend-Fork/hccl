@@ -160,6 +160,7 @@ add_executable(executor_guards_test
     executor_guards_test.cc
     ${_wb_executor_src}
     ${CMAKE_CURRENT_SOURCE_DIR}/stub/dev_type_stub.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/stub/nda_support_stub.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/../topo_match/stub/log_stub.cc
 )
 target_compile_definitions(executor_guards_test PRIVATE
