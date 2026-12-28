@@ -1,10 +1,10 @@
 # Rank Table Field Configuration Error (EI0004)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:12.925Z pushedAt=2026-11-11T09:05:03.688Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:48.064Z pushedAt=2026-12-22T09:16:50.343Z nl=2 -->
 
 ## Symptoms
 
-For Atlas A3 products, the CANN log contains the keyword "RanktableCheck", as shown below:
+For Atlas A3 products, the CANN log contains the keyword `RanktableCheck`, as shown below:
 
 ```text
 [ERROR] HCCL(1265,):2025-10-21 07:56:47.198.454 [topoinfo_ranktableConcise.cc:727][15326][InitGroupStage][RanktableCheck]errNo[0x0000000005010001] super_device_id[] is invalid

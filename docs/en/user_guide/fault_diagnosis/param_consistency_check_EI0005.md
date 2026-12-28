@@ -1,18 +1,13 @@
 # Parameter Consistency Check (EI0005)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:50.333Z pushedAt=2026-11-11T07:51:45.976Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:21:35.476Z pushedAt=2026-12-22T09:01:17.343Z nl=2 -->
 
 ## Symptoms
 
-The console log contains the keyword "The arguments for collective communication are inconsistent between ranks", as shown below:
+The keyword "The parameters of operator" appears in the log, as follows:
 
 ```text
-EI0005: 2024-04-24-06:32:27.781.599 The arguments for collective communication are inconsistent between ranks:parameter count, local end 16512, remote end 8320
-        TraceBack (most recent call last):
-        Transport init error. Reason: [Create] [DestLink]Create Dest error! createLink para:rank[5]-localUserrank[4]-localIpAddr[127.10.0.1], dst_rank[6]-remoteUserrank[7]-remote_ip_addr[127.10.0.1]
-        Transport init error. Reason: [Create] [DestLink]Create Dest error! createLink para:rank[5]-localUserrank[4]-localIpAddr[127.10.0.1], dst_rank[4]-remoteUserrank[5]-remote_ip_addr[127.10.0.1]
-        call hccl op:HcomAllReduce(HcomAllReduce) load task fail[FUNC:Distribute][FILE:hccl_task_info.cc] [LINE:329]
-        [[{[node Ge0p3_0]}]]
+EI0005: The parameters of operator HcomAllReduce are inconsistent between ranks, parameter count is 2176 on the local rank and 4224 on the remote rank.
 ```
 
 Or the CANN log contains the keyword "CMD information *** check fail", as shown below:
@@ -21,6 +16,12 @@ Or the CANN log contains the keyword "CMD information *** check fail", as shown 
 [ERROR] HCCL(3743927,all_reduce_test):2025-10-25-16:11:16.831.640 [rank_consistentcy_checker.cc:429] [3743951][InitChannelStage][ParameterConflict]CMD information tag check fail. local[AllGather_127.10.0.1%enp_60000_0_1761379874757928], remote[AllReduce_127.10.0.1%enp_60000_0_1761379874757928]
 [ERROR] HCCL(3743927,all_reduce_test):2025-10-25-16:11:16.831.666 [rank_consistentcy_checker.cc:439] [3743951][InitChannelStage][ParameterConflict]CMD information cmdType check fail. local[6], remote[2]
 [ERROR] HCCL(3743927,all_reduce_test):2025-10-25-16:11:16.831.679 [rank_consistentcy_checker.cc:439] [3743951][InitChannelStage][ParameterConflict]CMD information op check fail. local[255], remote[0]
+```
+
+When the consistency check fails during the parameter plane link setup phase, the log prints the ranks and IPs of both ends, which can directly locate the inconsistent communication node, as follows:
+
+```text
+[ERROR] HCCL(3743927,all_reduce_test):2026-11-09-10:20:33.112.640 [inconsistent_check.cc:215][3743951][InitChannelStage][ParameterConflict] errNo[0x0000000005000001] CMD information op[AllReduce] OpType check fail. localRank[4] remoteRank[7] remoteIp[127.10.0.1] localIp[127.10.0.1] tag[AllReduce_127.10.0.1%enp_60000_0_1761379874757928] group[hccl_world] local[2], remote[6]
 ```
 
 ## Possible Causes
@@ -33,11 +34,14 @@ The node information of the two endpoints with inconsistent parameters can be co
 [ERROR] HCCL(3215542,all_reduce_test):2025-11-20-18:18:03.114.306 [transport_manager.cc:886] [3215599][InitChannelStage][Timeout]Transport init error! createLink para:rank[2]-localUserrank[2]-localIpAddr[127.10.0.1/2], remoteRank[1]-remoteUserrank[1]-remoteIpAddr[127.10.0.1/1], machineType[1], linkMode[1], isUsedRdma[0], tag[AllReduce_127.10.0.1%enp_60000_0_1763633852475745
 ```
 
-- localUserrank: the rank number of the local endpoint.
-- localIpAddr: the node IP information of the local endpoint.
-- remoteUserrank: Rank number of the peer.
-- remoteIpAddr: Node IP information of the peer.
+- localUserrank: the rank number of the local end.
+- localIpAddr: the node IP information of the local end.
+- remoteUserrank: Rank number of the peer end.
+- localRank: number of the local end rank (taken from the local end rank queried by `HcclGetRankId(comm)`).
+- remoteRank: number of the peer end rank (taken from the remoteRank field in the channel description, HcclChannelDesc.remoteRank).
+- remoteIp/localIp: `commAddr` of the `Endpoint` at both ends of the channel. IPv4/IPv6 displays the corresponding IP; the ID type displays `ID:<n>`; non-IP types such as EID display `N/A` (dumped separately by the hcomm side).
 - tag: Communication operator identifier.
+- group: Name of the communicator.
 
 ## Solution
 

@@ -1,6 +1,6 @@
 # NHR
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:21:55.097Z pushedAt=2026-11-10T09:37:13.961Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:15:56.024Z pushedAt=2026-12-21T09:15:30.909Z nl=2 -->
 
 ## Algorithm Description
 

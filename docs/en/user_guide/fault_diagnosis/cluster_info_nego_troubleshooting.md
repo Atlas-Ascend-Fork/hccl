@@ -1,6 +1,6 @@
 # Service Flow and Troubleshooting Approach
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:54.214Z pushedAt=2026-11-11T02:58:10.375Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:56.111Z pushedAt=2026-12-21T09:36:51.038Z nl=2 -->
 
 ## Service Flow
 
@@ -15,7 +15,7 @@ During cluster information negotiation (the scenario where a communicator is cre
 
 2. Each rank node calls the HcclCommInitRootInfo interface to establish a connection to the server node.
     1. The upper-layer service or framework broadcasts rootInfo to each rank in the communicator. Each rank node calls the HcclCommInitRootInfo interface with rootInfo as an input parameter.
-    2. A socket connection is established with the server through the host network interface card, and the rank's own rankInfo is sent to the server. After the transmission is complete, the rank enters the receiving state and waits for the server to return the complete cluster information. The process of establishing the socket connection and waiting for the cluster information to be returned must be completed within a specified timeout period, which can be controlled through the HCCL_CONNECT_TIMEOUT environment variable.
+    2. A socket connection is established with the server through the host network interface card, and the rank's own rankInfo is sent to the server. After the transmission is complete, the rank enters the receiving status and waits for the server to return the complete cluster information. The process of establishing the socket connection and waiting for the cluster information to be returned must be completed within a specified timeout period, which can be controlled through the HCCL_CONNECT_TIMEOUT environment variable.
 
 3. The server node collects the complete cluster information and sends it to each rank.
     1. After collecting the rankInfo of all ranks, the background thread on the server node generates the complete cluster information and sends it to each agent thread of the ranks. In this way, each rank obtains the full rank information of the entire communicator.

@@ -1,15 +1,15 @@
 # HCCL Introduction
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:30:23.055Z pushedAt=2026-11-12T09:04:48.685Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:25:15.243Z pushedAt=2026-12-22T11:13:54.605Z nl=2 -->
 
 HCCL (Huawei Collective Communication Library) is a high-performance collective communication library based on Ascend hardware, providing high-performance and high-reliability communication solutions for computing clusters.
 
 ## Core Features
 
 - Provides high-performance collective communication and point-to-point communication in single-node and multi-node environments.
-- Supports collective communication primitives such as AllReduce, Broadcast, AllGather, and ReduceScatter, as well as point-to-point communication primitives such as Send and Receive.
+- Supports collective communication primitives such as AllReduce, Broadcast, AllGather, ReduceScatter, and AlltoAll, as well as point-to-point communication primitives such as Send and Receive.
 - Supports communication algorithms such as Ring, Mesh, and Recursive Halving-Doubling (RHD).
-- Supports high-speed communication links such as HCCS, RoCE, PCIe, and UB (Unified Bus).
+- Supports high-speed communication links such as HCCS, RoCE, PCIe, and UB (UnifiedBus).
 - Supports two execution modes: single-operator mode and graph mode.
 - Supports custom development of communication operators.
 
@@ -36,7 +36,7 @@ HCCL consists of the HCCL collective communication library and the HCOMM (Huawei
 ## Supported Products
 
 <!-- npu="950" id1 -->
-- Ascend 950PR&950DT products
+- Ascend 950PR&950DT Products
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - Atlas A3 products

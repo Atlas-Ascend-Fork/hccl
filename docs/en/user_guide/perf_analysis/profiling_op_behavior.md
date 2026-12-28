@@ -1,6 +1,6 @@
 # Communication Operator Behavior Analysis in Profile Data
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:51:21.859Z pushedAt=2026-11-16T06:28:10.268Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T15:00:55.210Z pushedAt=2026-12-23T13:41:35.975Z nl=2 -->
 
 ## Communication Operator Dispatch
 
@@ -47,5 +47,5 @@ For data communication tasks, you can also obtain the task duration, local end (
 
 > [!NOTE]
 >
-> - In Profiling data, an RDMASend task corresponds to either a synchronization task or a data communication task. Distinguish them by data volume: a synchronization task has a fixed data volume of 4 bytes, while a data communication task uses the actual communication volume.
-> - If the RDMASend task is a data communication task, its execution time does not equal the actual communication time. It is only the time to dispatch the communication task's WQE to the QP queue. Calculate the actual communication time from the data volume and bandwidth, or refer to the time of the next notify wait task that immediately follows.
+> - In Profiling data, an RDMASend task corresponds to a synchronization task or a data communication task. The task type can be distinguished by its data volume. The data volume of a synchronization task is fixed at 4 bytes, while the data volume of a data communication task is the actual communication volume.
+> - If the RDMASend task is a data communication task, its execution time is not equal to the actual communication time. It is only the time to deliver the WQE of the communication task to the QP queue. The actual communication time can be calculated from the data volume and bandwidth, or obtained from the time of the next notify wait task that immediately follows.

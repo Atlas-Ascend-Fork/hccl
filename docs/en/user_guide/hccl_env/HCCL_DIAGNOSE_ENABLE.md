@@ -1,10 +1,10 @@
 # HCCL_DIAGNOSE_ENABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:32.717Z pushedAt=2026-11-16T06:28:10.150Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:23.867Z pushedAt=2026-12-23T13:41:35.856Z nl=2 -->
 
 ## Function
 
-This environment variable is used to configure whether to cache detailed information of some tasks during collective communication, so that when a task fails, detailed logs are printed for issue locating.
+Configures whether to cache detailed information of some tasks during collective communication, so that when a task fails, detailed logs are printed for issue locating.
 
 The following values are supported:
 

@@ -1,6 +1,6 @@
 # Troubleshooting Approach
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:44.821Z pushedAt=2026-11-11T02:53:53.769Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:53.814Z pushedAt=2026-12-21T09:36:45.183Z nl=2 -->
 
 HCCL establishes independent maintenance and diagnostic links with adjacent ranks based on existing communicator information, thereby providing the cluster with single-point fault broadcast and diffusion capabilities. (Note: HCCL controls the number of maintenance and diagnostic links and the communication data volume, so users do not need to worry about performance loss on communication links.) This ensures that the plog of any rank contains the fault root node information. For the currently supported fault detection capabilities, see the following table.
 
@@ -49,5 +49,5 @@ If no exception event accompanies the timeout, the issue may be caused by cluste
 
 > [!NOTE]
 >
-> 1. If the training/inference task is killed before the notify timeout, or the task exception mechanism fails to call the callback function to notify HCCL in time for some reason, HCCL does not print the abnormal information. Users can still locate the root node through the abnormal events during system running in the run log. In this case, the abnormal events need to be identified. Generally, the LOST/ERROR CQE events near the time when the system is stuck are considered the cause of the system stop, while the STUCK detection time is (1/3\~2/3 )\* HCCL_EXEC_TIMEOUT. Pay attention to this.
-> 2. Both network exceptions and process exits may cause LOST and ERROR CQE events at the same time. Analyze them based on the specific heartbeat events. For example, the ranks at both ends report LOST for each other.
+> 1. If the training/inference task is terminated before the notify-triggered timeout, or the task exception mechanism fails to call the callback function to notify HCCL in time for some reason, HCCL does not print abnormal information. The user can still locate the root node through the abnormal events that occur in the system during operation in the run log. In this case, the abnormal events need to be identified. Generally, the LOST/ERROR CQE events near the time when the system is stuck are considered the cause of the system stop, and the STUCK detection time is (1/3\~2/3 )\* HCCL_EXEC_TIMEOUT, which requires attention.
+> 2. Both network abnormalities and process exits may simultaneously cause LOST and ERROR CQE events. They should be examined in combination with the specific heartbeat events. For example, the two ranks report LOST to each other.

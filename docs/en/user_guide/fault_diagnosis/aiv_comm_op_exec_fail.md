@@ -1,6 +1,6 @@
 # AIV Communication Operator Execution Failure
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:30.155Z pushedAt=2026-11-11T02:49:56.027Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:33.344Z pushedAt=2026-12-21T09:34:13.254Z nl=2 -->
 
 ## Symptoms
 

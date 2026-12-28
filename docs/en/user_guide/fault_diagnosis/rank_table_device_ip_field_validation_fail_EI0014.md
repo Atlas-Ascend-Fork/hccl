@@ -1,6 +1,6 @@
 # Rank Table File device_ip Field Verification Failure (EI0014)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:50.060Z pushedAt=2026-11-11T08:53:56.240Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:38.897Z pushedAt=2026-12-22T09:16:05.069Z nl=2 -->
 
 ## Symptoms
 
@@ -14,7 +14,7 @@ The CANN log contains the keyword `the IP address(***) in the ranktable is incon
 
 During device IP verification, HCCL detects that the device IP obtained on the current device side is inconsistent with the device IP configured for the current rank in the rank table, causing the verification to fail.
 
-For example, on rank0, the device IP corresponding to the bound device is 127.10.0.1, but the device IP configured for rank0 in the rank table is 127.10.0.0, which causes the HCCL verification to fail.
+For example, on rank0, the device IP corresponding to the bound device is 127.10.0.1, but the device IP configured for rank0 in the rank table is 127.10.0.0, which causes the HCCL validation to fail.
 
 ## Solution
 

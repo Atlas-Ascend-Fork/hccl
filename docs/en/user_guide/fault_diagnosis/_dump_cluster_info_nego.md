@@ -1,6 +1,6 @@
 # Cluster Information Negotiation
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:24:18.016Z pushedAt=2026-11-10T11:50:30.876Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:18:55.296Z pushedAt=2026-12-21T09:33:38.875Z nl=2 -->
 
 The service process of the HCCL cluster information negotiation phase (creating a communicator based on root node information) and the solutions to common failure scenarios.
 

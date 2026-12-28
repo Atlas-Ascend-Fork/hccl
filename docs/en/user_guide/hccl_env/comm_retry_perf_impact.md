@@ -1,12 +1,12 @@
 # Impact of Communication Operator Retry on Overall Network Performance
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:45:18.680Z pushedAt=2026-11-16T06:28:10.117Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:54:01.752Z pushedAt=2026-12-23T13:41:35.833Z nl=2 -->
 
 Enabling HCCL communication operator retry will make end-to-end network performance closely relevant to model partitioning. This section details the relationship between the retry function and network performance.
 
 ## Defining "Key Communicators"
 
-A key communicator is one where performance changes will cause significant changes in the overall network end-to-end performance. This means the communicator is highly important and represents the performance bottleneck of the entire network.
+A critical communicator is one where performance changes will cause significant changes in the network-wide end-to-end performance. This means the communicator is highly important and represents the performance bottleneck of the entire network.
 
 Generally, an entire network has multiple communicators, and among them there is often one key communicator. The performance analysis in this section focuses on this key communicator.
 

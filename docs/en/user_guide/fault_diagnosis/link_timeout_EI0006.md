@@ -1,6 +1,6 @@
 # Link Setup Timeout Background
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-10-12T10:53:17.658Z pushedAt=2026-10-13T11:38:27.829Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:21:39.707Z pushedAt=2026-12-22T06:49:43.961Z nl=2 -->
 
 When a communication operator is invoked, HCCL creates a Socket connection over the **parameter plane network** based on the TCP protocol to exchange initialization information such as addresses and communication topology.
 
@@ -14,16 +14,16 @@ Because communication operators in HCCL are processed serially in the order of s
 
 For example:
 
-- rank4 executes communication operator 3 and times out while establishing a link with rank3.
-- rank3 is actually blocked by communication operator 2 and is waiting to complete link setup with rank2.
-- rank2 is in turn blocked by communication operator 1 and is waiting to establish a link with rank1.
+- Rank4 executes communication operator 3 and times out while establishing a link with rank3.
+- Rank3 is blocked by communication operator 2 and is waiting to complete link setup with rank2.
+- Rank2 is in turn blocked by communication operator 1 and is waiting to establish a link with rank1.
 - The root cause is that the link setup between rank1 and rank2 failed, causing the ranks along the entire dependency chain to time out one by one.
 
 ![link_create_multi_rank_debug](figures/link_create_multi_rank_debug.png)
 
 Therefore, when troubleshooting a link setup timeout, do not focus only on the rank that currently reports the error. Instead, trace forward along the link setup relationships to find the **rank pair where the link setup failure first occurred**, and analyze its failure cause first.
 
-HCCL provides an automatic root node location mechanism for link setup failure to facilitate rapid problem locating: it automatically probes the faulty root node and prints the probe result, where the printed (srcRank, dstRank) is the located **failed rank pair** (for details, see [Root Node Location Result for Link Setup Failure](#root-node-location-result-for-link-setup-failure); for the mechanism, see [Troubleshooting Approach for Link Setup Failures](./param_link_stage_troubleshooting.md#root-node-location-mechanism-for-link-setup)).
+HCCL provides an automatic root node location mechanism for link setup failure to facilitate rapid problem locating: it automatically probes the faulty root node and prints the probe result, where the printed (srcRank, dstRank) is the located **failed rank pair** (for details, see [Root Node Location Result for Link Setup Failure](#root-node-location-result-for-link-setup-failure); for the mechanism, see [Troubleshooting Approach for Link Setup Failures](./param_link_stage_troubleshooting.md#troubleshooting-approach-for-link-setup-failures)).
 
 # Link Setup Timeout (EI0006)
 
@@ -54,7 +54,7 @@ The details are as follows:
 
 This mechanism applies only to the following products:
 <!-- npu="950" id1 -->
-- Ascend 950PR&950DT products
+- Ascend 950PR&950DT Products
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - Atlas A3 products
@@ -64,8 +64,8 @@ This mechanism applies only to the following products:
 <!-- end id3 -->
 
 <!-- npu="950" id4 -->
-Note
-> On Ascend 950PR&950DT products, when the consistency check data exchange times out after successful link setup, root node location for link setup failure is also triggered.
+Note:
+> On Ascend 950PR&950DT products, when the consistency check data exchange times out after successful link setup, the root node location for link setup failure is also triggered.
 <!-- end id4 -->
 
 Probe result log examples for different products are as follows:
@@ -110,10 +110,10 @@ When a link setup timeout occurs, information about the link setup peer is print
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.706 [hccl_socket_manager.cc:583] [18744]   |  192.0.2.199(0)   |  16666  |   192.0.3.198(1)   |  3234403008  |  client  | time out |   DISABLE  | LinkInfo
 ```
 
- Obtain the device IP addresses of both ends of the link from `LINK_ERROR_INFO`. `dest_ip` is the peer IP address, and `src_ip` is the local IP address. In the example, the peer IP address of the link setup is `192.0.2.199`. Use the peer IP address to find the peer log path, and run the `grep -rni "localIp\[192.xx.xx.xxx\]"` command to globally search for the peer run log path (where `192.xx.xx.xxx` is the IP address of the link setup peer). Then, locate the debug log based on the run log location, and **troubleshoot the errors in the peer debug log**.
+Obtain the device IP addresses of both ends of the link from `LINK_ERROR_INFO`. `dest_ip` is the peer IP address, and `src_ip` is the local IP address. In the example, the peer IP address of the link setup is `192.0.2.199`. Use the peer IP address to find the peer log path, and run the `grep -rni "localIp\[192.xx.xx.xxx\]"` command to globally search for the peer run log path (where `192.xx.xx.xxx` is the IP address of the link setup peer). Then, locate the debug log based on the run log location, and **troubleshoot the errors in the peer debug log**.
 
 ```text
-The run log and debug log correspond as follows:
+The run log corresponds to the debug log:
 ├── debug
 │   ├── device-1
 │   │   ├── device-2849436_20260722090447711.log
@@ -146,14 +146,14 @@ As shown in the example, the local end `192.0.3.198` times out when establishing
 This is the most typical **cascade propagation** phenomenon of link setup timeout.
 
 ```text
-# Link Setup Timeout Log on the Local End
+# local end link establishment timeout log
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.646 [hccl_socket_manager.cc:623] [18744]   _________________________LINK_ERROR_INFO___________________________
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.650 [hccl_socket_manager.cc:624] [18744]   |  comm error, device[1]
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.653 [hccl_socket_manager.cc:626] [18744]   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   |   Status   |    TlsStatus   |
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.655 [hccl_socket_manager.cc:628] [18744]   |----------------------|---------------|----------------------|--------------|------------|------------|----------------|
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.706 [hccl_socket_manager.cc:583] [18744]   |  192.0.2.199(0)   |  16666  |   192.0.3.198(1)   |  3234403008  |  client  | time out |   DISABLE  | LinkInfo
 
-# Link Setup Timeout Log on the Peer
+# peer link establishment timeout log
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.646 [hccl_socket_manager.cc:623] [18744]   _________________________LINK_ERROR_INFO___________________________
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.650 [hccl_socket_manager.cc:624] [18744]   |  comm error, device[1]
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.653 [hccl_socket_manager.cc:626] [18744]   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   |   Status   |    TlsStatus   |
@@ -164,18 +164,18 @@ This is the most typical **cascade propagation** phenomenon of link setup timeou
 #### Troubleshooting Point 4: Both Sides Time Out Waiting for Each Other
 
 If both the local end and the peer end are waiting for each other to establish a connection, `192.0.2.199` and `192.0.3.198` time out when establishing a link to each other. **First, check whether the error reporting time on both ends exceeds the link setup wait time.**
-If the time gap the error reporting times on the two ends already exceeds the configured link setup wait time (120 seconds by default), it usually indicates that service execution is out of sync and one end has not entered the communication operator for a long time. **The service side must troubleshoot the root cause of the communication operator delivery timeout on both ends.**
+If the time gap between the error reporting times on the two ends already exceeds the configured link setup wait time (120 seconds by default), it usually indicates that service execution is out of sync and one end has not entered the communication operator for a long time. **The service side must troubleshoot the root cause of the communication operator delivery timeout on both ends.**
 The link setup wait time can be configured through the environment variable `HCCL_CONNECT_TIMEOUT`, which defaults to 120 seconds. You can run `grep -r "HCCL_CONNECT_TIMEOUT" run/plog/` to confirm the current configuration.
 
 ```text
-# Link Setup Timeout Log on the Local End
+# Local end link establishment timeout log
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.646 [hccl_socket_manager.cc:623] [18744]   _________________________LINK_ERROR_INFO___________________________
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.650 [hccl_socket_manager.cc:624] [18744]   |  comm error, device[1]
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.653 [hccl_socket_manager.cc:626] [18744]   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   |   Status   |    TlsStatus   |
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.655 [hccl_socket_manager.cc:628] [18744]   |----------------------|---------------|----------------------|--------------|------------|------------|----------------|
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.706 [hccl_socket_manager.cc:583] [18744]   |  192.0.2.199(0)   |  16666  |   192.0.3.198(1)   |  3234403008  |  client  | time out |   DISABLE  | LinkInfo
 
-# Link Setup Timeout Log on the Peer End
+# Peer link establishment timeout log
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.646 [hccl_socket_manager.cc:623] [18744]   _________________________LINK_ERROR_INFO___________________________
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.650 [hccl_socket_manager.cc:624] [18744]   |  comm error, device[1]
 [ERROR] HCCL(17528,python3):2026-03-18-10:33:52.113.653 [hccl_socket_manager.cc:626] [18744]   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   |   Status   |    TlsStatus   |
@@ -205,8 +205,8 @@ If both sides enter link setup almost simultaneously but fail to establish a Soc
    - First determine whether the src_ip in LINK_ERROR_INFO is a NIC or VNIC IP. Run the following command on the node that reports the error to query the IP address of each NIC:
 
      ```text
-     for n in {0..15}; do hccn_tool -i $n -ip -g ;done   # Parameter -ip queries the NIC IP address.
-     for n in {0..15}; do hccn_tool -i $n -vnic -g ;done   # Parameter -vnic queries the VNIC IP address.
+     for n in {0..15}; do hccn_tool -i $n -ip -g ;done   # parameter -ip queries the NIC IP address
+     for n in {0..15}; do hccn_tool -i $n -vnic -g ;done   # parameter -vnic queries the VNIC IP address
      ```
 
      Match the reported IP address and its index in the queried IP list. For example, in the following queried IP list, `192.168.2.199` is a VNIC IP with index 0 (starting from 0).

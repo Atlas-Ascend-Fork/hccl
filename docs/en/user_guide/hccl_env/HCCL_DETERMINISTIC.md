@@ -1,10 +1,10 @@
 # HCCL_DETERMINISTIC
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:22.927Z pushedAt=2026-11-16T06:28:10.143Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:25.308Z pushedAt=2026-12-23T13:41:35.860Z nl=2 -->
 
 ## Function
 
-This environment variable configures whether to enable deterministic computation or order preservation for reduction communication operators. Reduction communication operators include AllReduce, ReduceScatter, ReduceScatterV, and Reduce. Reduction order preservation refers to strict deterministic computation, which ensures consistent reduction order on top of determinism.
+Configures whether to enable deterministic computation or order preservation for reduction operators. Reduction operators include AllReduce, ReduceScatter, ReduceScatterV, and Reduce. Reduction order preservation refers to strict deterministic computation, which ensures consistent reduction order on top of determinism.
 
 After deterministic computation or order preservation is enabled for reduction operators, the operators will produce the same output across multiple executions under the same hardware and input conditions.
 
@@ -12,7 +12,7 @@ HCCL_DETERMINISTIC supports the following values:
 
 - `false` (default): Disables deterministic computation.
   <!-- npu="950" id6 -->
-  - For Ascend 950PR&950DT products, all reduction communication operators are forced to `true` regardless of this config.
+  - For Ascend 950PR&950DT products, all reduction-type communication operators are forced to `true` regardless of this configuration.
   <!-- end id6 -->
   <!-- npu="A3" id4 -->
   - For Atlas A3 products:
@@ -43,7 +43,15 @@ HCCL_DETERMINISTIC supports the following values:
   - For Ascend 950PR&950DT products:
     - Reduction operators AllReduce and ReduceScatter are supported.
     - The communication scale requires rank size ≥ 3.
-    - Only supports reduction communication operators whose expansion mode is AI CPU and Vector Core. For other expansion modes (CCU_MS, CCU_SCHED), configuring order preservation falls back to AI CPU and enables order preservation.
+    - Order preservation is supported when the expansion mode of the reduction operator is AI CPU or Vector Core.
+      - In CCU_MS mode (Ascend 950DT only, single-server use case), configuring order preservation for AllReduce falls back to AI CPU to enable order preservation.
+      - In CCU_MS mode, ReduceScatter can directly use CCU_MS to enable order preservation when all the following conditions are met. Otherwise, it falls back to AI CPU to enable order preservation:
+        - Single-layer full-mesh topology.
+        - Rank size ≤ 8.
+        - Only the sum reduction operation is supported.
+        - Non-in-place use cases.
+        - The data type is float16, float32, or bfp16.
+      - In CCU_SCHED mode, configuring order preservation falls back to AI CPU to enable order preservation.
     - Links using the RoCE protocol are not supported.
   <!-- end id12 -->
   <!-- npu="A3" id11 -->

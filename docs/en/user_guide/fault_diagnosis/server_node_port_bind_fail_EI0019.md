@@ -1,6 +1,6 @@
 # Server Node Port Binding Failure (EI0019)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:35.723Z pushedAt=2026-11-11T09:37:47.681Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:13.707Z pushedAt=2026-12-22T09:19:04.645Z nl=2 -->
 
 ## Symptoms
 
@@ -29,9 +29,12 @@ The port range can be configured as follows:
 
 - Specify the starting port number and port reservation range for the host network interface card through the [HCCL_IF_BASE_PORT](../hccl_env/HCCL_IF_BASE_PORT.md) environment variable.
 - If the service requires multiple processes to run simultaneously on a single NPU, configure the Host-side communication port range used by HCCL through [HCCL_HOST_SOCKET_PORT_RANGE](../hccl_env/HCCL_HOST_SOCKET_PORT_RANGE.md) to avoid port conflicts between multiple processes. **This operation applies only to the following products**:
+    <!-- npu="950" id4 -->
+  - Ascend 950PR&950DT Products
+    <!-- end id4 -->
     <!-- npu="A3" id2 -->
   - Atlas A3 products
     <!-- end id2 -->
-  <!-- npu="910b" id3 -->
+    <!-- npu="910b" id3 -->
   - Atlas A2 products
     <!-- end id3 -->

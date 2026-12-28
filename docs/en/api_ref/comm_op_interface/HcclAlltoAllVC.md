@@ -1,6 +1,6 @@
 # HcclAlltoAllVC
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:43:33.993Z pushedAt=2026-11-16T06:28:10.071Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:51:52.849Z pushedAt=2026-12-23T13:41:35.788Z nl=2 -->
 
 ## Applicable Products
 
@@ -43,9 +43,9 @@ HcclResult HcclAlltoAllVC(const void *sendBuf, const void *sendCountMatrix, Hccl
 | --- | --- | --- |
 | sendBuf | Input | Source data buffer address. |
 | sendCountMatrix | Input | Two-dimensional uint64 array indicating the amount of data to send. The array shape is `[rankSize][rankSize]`, where `sendCountMatrix[i][j] = n` indicates that the amount of data sent from rank i to rank j is n.<br>For example, if `sendType` is float32, `sendCountMatrix[i][j] = n` indicates that rank i sends n float32 data elements to rank j. |
-| sendType | Input | Data type of the data to send, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by model. For details, see [Supported Data Types](#supported-data-types).|
+| sendType | Input | Type of the data to send, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types).|
 | recvBuf | Output | Destination data buffer address, to which the collective communication result is output.<br>The addresses configured for recvBuf and sendBuf cannot be the same, and their memory ranges cannot overlap. |
-| recvType | Input | Type of the data to receive, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by model. For details, see [Supported Data Types](#supported-data-types). |
+| recvType | Input | Type of the data to receive, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types). |
 | comm | Input | Communicator where the collective communication operation is performed. |
 | stream | Input | Stream used by the current rank. |
 
@@ -63,14 +63,14 @@ HcclResult HcclAlltoAllVC(const void *sendBuf, const void *sendCountMatrix, Hccl
 
 ## Return Values
 
-[HcclResult](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
+[HcclResult](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
 
-| Return Value | Description |
+| Return Values | Description |
 | --- | --- |
 | HCCL_SUCCESS | The API call succeeds. |
 | HCCL_E_PTR | An input pointer parameter is null, for example, comm, sendBuf, recvBuf, stream, or sendCountMatrix is nullptr. |
 | HCCL_E_PARA | An input parameter is invalid, for example, sendBuf and recvBuf have the same address. |
-| HCCL_E_NOT_SUPPORT | The operation is not supported, for example, sendType/recvType is invalid or not supported by the current model. |
+| HCCL_E_NOT_SUPPORT | The operation is not supported, for example, sendType/recvType is invalid or the current model does not support it. |
 | HCCL_E_INTERNAL | Internal error. |
 | HCCL_E_UNAVAIL | A resource is unavailable, for example, a CCU resource reuse exception (null reuse thread or excess threads). |
 | HCCL_E_RUNTIME | A call to an underlying runtime API (for example, memory copy or memory zeroing) fails. |
@@ -99,11 +99,11 @@ uint32_t rankSize = 8;
 HcclComm hcclComm;
 HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
 
-// Create a task stream.
+// Create a task flow.
 aclrtStream stream;
 aclrtCreateStream(&stream);
 
-// Set the data sizes to send and receive. The data sizes are the same.
+// Set the send and receive data volume. The send and receive data volume is the same.
 std::vector<uint64_t> sendCountMatrix(rankSize * rankSize);
 for (uint32_t i = 0; i < rankSize; ++i) {
     for (uint32_t j = 0; j < rankSize; ++j) {
@@ -111,15 +111,15 @@ for (uint32_t i = 0; i < rankSize; ++i) {
     }
 }
 
-// Execute AlltoAllVC to send data of the same size to all ranks in the communicator and receive data of the same size from all ranks. The data size is customizable.
+// Execute AlltoAllVC to send data of the same volume to all ranks in the communicator and receive data of the same volume from all ranks. The data volume can be customized.
 HcclAlltoAllVC(sendBuf, sendCountMatrix.data(), HCCL_DATA_TYPE_FP32, recvBuf, HCCL_DATA_TYPE_FP32, hcclComm, stream);
 
-// Block and wait until the collective communication task in the task stream completes.
+// Block and wait until the collective communication tasks in the task flow complete.
 aclrtSynchronizeStream(stream);
 
 // Release resources.
-aclrtFree(sendBuf);          // Release device memory.
-aclrtFree(recvBuf);          // Release device memory.
-aclrtDestroyStream(stream);  // Destroy the task stream.
+aclrtFree(sendBuf);          // Free device memory.
+aclrtFree(recvBuf);          // Free device memory.
+aclrtDestroyStream(stream);  // Destroy the task flow.
 HcclCommDestroy(hcclComm);   // Destroy the communicator.
 ```

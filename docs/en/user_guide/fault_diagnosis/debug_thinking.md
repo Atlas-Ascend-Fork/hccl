@@ -1,6 +1,6 @@
 # Troubleshooting Approach
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:44.050Z pushedAt=2026-11-11T07:43:41.555Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:05.696Z pushedAt=2026-12-21T10:23:18.541Z nl=2 -->
 
 ## Prerequisites
 
@@ -55,7 +55,7 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
     <!-- end id13 -->
 
     <!-- npu="A3,910b" id12 -->
-    For Atlas A3 products and Atlas A2 products, the log example is as follows:
+    For Atlas A3 products and Atlas A2 products, the log examples are as follows:
 
     ```text
     Entry-HcclGetRootInfo:rootInfo[0x7fffcd65f130], deviceLogicId[0]
@@ -79,7 +79,7 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
     <!-- end id15 -->
 
     <!-- npu="A3,910b" id14 -->
-    For Atlas A3 products and Atlas A2 products, the log example is as follows:
+    For Atlas A3 products and Atlas A2 products, the log examples are as follows:
 
     ```text
     Entry-HcclCommDestroy: op_base comm destroy begin
@@ -106,7 +106,7 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
     <!-- end id17 -->
 
     <!-- npu="A3,910b" id16 -->
-    For Atlas A3 products and Atlas A2 products, the log example is as follows:
+    For Atlas A3 products and Atlas A2 products, the log examples are as follows:
 
     ```text
     Entry-HcclAllReduce: tag[AllReduce_127.10.0.1%eth1_30000_0_1736576907435382], sendBuf[0x12e7bf550000], recvBuf[0x12e7bf550000], count[531260224], dataType[float32], op[sum], localRank[0], streamId[5],comm[0x331c9c00], deviceLogicId[0]
@@ -149,7 +149,7 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
       run/plog/plog-858941_20251210195327204.log:[INFO] HCCL(858941,all_reduce_test):2025-12-10-19:53:28.131.350 [hccl_communicator_attrs.cc:327] [858941][Communicator Key Info]identifier[127.0.0.1%enp_60000_0_1765367607599032] rankSize[8] serverNum[1] moduleNum[1] superPodNum[0] multiModuleDiffDeviceNumMode[0] multiSuperPodDiffServerNumMode[0]
       ```
 
-      Communicator key information: `identifier[communicator name]`, `rankSize[communicator size]`, `serverNum[number of servers within communicator]`, `moduleNum[number of modules within communicator]`, `superPodNum[number of SuperPoDss within communicator]`, `multiModuleDiffDeviceNumMode[Whether the device count differs between modules]`, `multiSuperPodDiffServerNumMode[Whether the server count differs between SuperPoDss]`. In the information, "1" indicates yes and "0" indicates no.
+      Communicator key information: `identifier[communicator name]`, `rankSize[communicator size]`, `serverNum[number of servers within communicator]`, `moduleNum[number of modules within communicator]`, `superPodNum[number of SuperPoDs within communicator]`, `multiModuleDiffDeviceNumMode[Whether the device count differs between modules]`, `multiSuperPodDiffServerNumMode[Whether the server count differs between SuperPoDs]`. In the information, "1" indicates yes and "0" indicates no.
 
     - For example, executing `grep -r "LocalRank Key Info"` yields the following information:
 
@@ -157,7 +157,7 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
       run/plog/plog-858941_20251210195327204.log:[INFO] HCCL(858941,all_reduce_test):2025-12-10-19:53:28.131.357 [hccl_communicator_attrs.cc:330] [858941][LocalRank Key Info]userRank[6] hostIp[127.0.0.1] devicePhyId[6] server[127.0.0.1] deviceIp[0.0.0.0] superPodId[0] useSuperPodMode[0] isStandardCard[0]
       ```
 
-      Local key information: `userRank[Rank number within communicator]`, `hostIp[host-side IP]`, `devicePhyId[physical ID]`, `server[node information]`, `deviceIp[device-side IP]`, `superPodId[superPod ID]`, `useSuperPodMode[Whether it is superPod mode]`, `isStandardCard[Whether it is a standard card scenario]`. In the information, "1" indicates yes, and "0" indicates no.
+      Local end key information: `userRank[Rank number within communicator]`, `hostIp[host-side IP]`, `devicePhyId[physical ID]`, `server[node information]`, `deviceIp[device-side IP]`, `superPodId[SuperPoD ID]`, `useSuperPodMode[Whether it is SuperPoD mode]`, `isStandardCard[Whether it is a standard card scenario]`. In the information, "1" indicates yes, and "0" indicates no.
     <!-- end id18 -->
 
   - To query the environment variables that have been successfully configured, their configured and effective values are printed in the `run/plog` directory of CANN logs.
@@ -233,13 +233,13 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
 
 2. Collect all CANN logs.
 
-    Since HCCL collective communication is a globally coordinated behavior within a communicator, an HCCL error on a single node is often caused by waiting for a peer timeout. In such cases, the root cause must be investigated in conjunction with the log information of the peer. For HCCL fault localization and demarcation, CANN logs from all nodes in the cluster must be collected, including logs from both the debug directory and the run directory.
+    Since HCCL collective communication is a globally coordinated behavior within a communicator, an HCCL error on a single node is often caused by waiting for a peer timeout. In such cases, the root cause must be investigated in conjunction with the log information of the peer. For HCCL fault localization and delimitation, CANN logs from all nodes in the cluster must be collected, including logs from both the debug directory and the run directory.
 
 3. Confirm the current error phase and perform troubleshooting based on the phase.
 
     HCCL services involve three phases: communicator initialization, parameter plane establishment, and communication operator execution. Since the hardware resources, communication topology, and synchronization methods used in different phases differ significantly, first confirm the phase in which the current HCCL error occurs, and then refer to the corresponding section for further troubleshooting based on the phase.
 
-    - HCCL has added multi-level retrieval keywords for common fault scenarios. You can quickly identify the current error phase based on the keywords in the error log, and perform further troubleshooting and localization based on the error information. For details about multi-level retrieval keywords, see [HCCL Multi-Level Retrieval Keywords](#hccl-multi-level-retrieval-keywords). The following log indicates that a timeout error occurred during the operator execution phase, and the current operator expansion mode is HOST mode:
+    - HCCL has added multi-level search keywords for common error reporting scenarios. The current error reporting stage can be quickly identified based on the keywords in the error log, and further troubleshooting and locating can be performed based on the error information. For details about multi-level search keywords, see the error code search table in [HCCL-Related Error Codes](#hccl-related-error-codes). The following log indicates that a timeout error occurred during the operator execution phase, and the current operator expansion mode is HOST mode:
 
       ```text
       [ERROR] HCCL(858209,all_reduce_test):2025-12-10-19:52:32.589.097 [task_exception_handler.cc:27] [858274][TaskExecStage][Timeout][HOST]Task run failed, base information is streamID:[1740], taskID[23], tag[AllReduce_127.0.0.1%enp_60000_0_1765367469951573], AlgType(level 0-1-2):[fullmesh-ring-NHR].
@@ -254,79 +254,82 @@ HCCL log information is recorded in CANN logs. For details about CANN logs, see 
 
             In addition to the key information from these three phases, if explicit error code information such as `EI0001` appears in the service console logs, you can directly locate the corresponding error code in the subsequent content based on the error code and proceed with further troubleshooting.
 
-### HCCL Multi-Level Retrieval Keywords
+## HCCL-Related Error Codes
 
-| Primary Keyword | Secondary Retrieval Keyword | Fault Scenario |
-| --- | --- | --- |
-| InitGroupStage | EnvConfig | [Environment Variable Configuration Error During Communicator Initialization](_dump_env_config_error_EI0001.md) |
-|                |RanktableConfig | [Rank Table File Reading Failure During Communicator Initialization](rank_table_file_read_fail_EI0004.md) |
-|                |RanktableCheck | [Rank Table Cluster Information Verification Failure During Communicator Initialization](_dump_cluster_info_verify_fail.md) |
-|                |RanktableDetect | [Cluster Information Detection Failure During Communicator Initialization](_dump_cluster_info_nego.md) |
-|                |Resource | Node Resource Initialization Failure During Communicator Initialization |
-| InitChannelStage | ParameterConflict | [Parameter Consistency Verification Failure During Parameter Plane Link Setup](./param_consistency_check_EI0005.md#parameter-consistency-check-ei0005) |
-|                |VersionConflict | HCCL Version Inconsistency Verification Failure During Parameter Plane Link Setup |
-|                |Timeout | [Timeout Error During Parameter Plane Link Setup](./link_timeout_EI0006.md#link-setup-timeout-ei0006) |
-| TaskExecStage | InvalidArgument | Input Parameter Verification Failure During Operator Execution |
-|               |Not Supported | Unsupported Scenario During Operator Execution |
-|               |Timeout | [Execution Timeout During Operator Execution](./task_exec_stage_troubleshooting.md#troubleshooting-approach) |
-|               |RunFailed | [Execution Failure During Operator Execution](./_dump_task_exception_mechanism.md#task-exception-mechanism) |
-|               |HeartbeatAbnormal | [Heartbeat Abnormal Event Detected During Operator Execution](_dump_cluster_heartbeat_mechanism.md#cluster-heartbeat-mechanism) |
-
-### HCCL-Related Error Codes
-
-The table in this section is intended for quick search and does not serve as a complete list of error codes. For the complete definitions, symptoms, possible causes, and solutions of error codes, see *[HCCL Error Code Reference](https://gitcode.com/cann/hcomm/blob/master/docs/en/error_codes/README.md)*. For scenario-based troubleshooting guidance, see [Fault Diagnosis](README.md).
+The corresponding error title can be found based on the error code in the service log, and then the plog log can be searched using multi-level keywords.
+For fault symptoms, possible causes, and solutions, see *[HCCL Error Code Reference](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/error_codes/README.md)*.
+For scenario-based locating guidance, see [Fault Diagnosis](README.md).
 
 <!-- npu="950" id10 -->
-The following plog keyword table applies only to Ascend 950PR&950DT products and can be used to quickly locate common faults of these products. The tertiary keyword is used to further identify the task execution mode or exception type, with values including `HOST`, `AICPU`, `AIV`, `CCU`, and `CQE ERROR`. If input argument verification and environment variable verification do not enter the task execution phase, no tertiary keyword is present.
+The following table lists the error code search information for Ascend 950PR&950DT products.
+`-` indicates that the keyword at this level has no fixed value.
 
-| Error Code or Scenario | Primary Keyword | Secondary Keyword | Tertiary Keyword |
-| --- | --- | --- | --- |
-| EI0001 environment variable configuration exception | InitGroupStage | EnvConfig | - |
-| EI0003 operator input argument verification failure | TaskExecStage | InvalidArgument | - |
-| EI0002 (HOST execution timeout) | TaskExecStage | Timeout | HOST |
-| Other HOST execution exceptions | TaskExecStage | RunFailed | HOST |
-| EI0002 (AICPU execution timeout) | TaskExecStage | Timeout | AICPU |
-| Other AICPU execution exceptions | TaskExecStage | RunFailed | AICPU |
-| Other AIV execution exceptions | TaskExecStage | RunFailed | AIV |
-| EI0002 (CCU execution timeout) | TaskExecStage | Timeout | CCU |
-| Other CCU execution exceptions | TaskExecStage | RunFailed | CCU |
-| CQE error | TaskExecStage | RunFailed | CQE ERROR |
-| CQE error detected by heartbeat | TaskExecStage | HeartbeatAbnormal | CQE ERROR |
-| EI0007 communicator initialization resource allocation failure | InitGroupStage | Resource | - |
-| EI0007 parameter plane resource allocation failure | InitChannelStage | Resource | - |
-| EI0009 transfer initialization failure | InitGroupStage | RunFailed | - |
-| EI0014 rankTable cluster configuration verification failure | InitGroupStage | RanktableCheck | - |
-| EI0015 exception during the cluster information negotiation phase | InitGroupStage | RanktableDetect | - |
-| EI0016 communicator configuration item verification failure | InitGroupStage | RanktableCheck | - |
+| EI Error Code | Error Title | Primary Keyword | Secondary Keyword | Tertiary Keyword |
+| --- | --- | --- | --- | --- |
+| EI0001 | `Config_Error_Invalid_Environment_Variable` ([Environment Variable Configuration Exception](_dump_env_config_error_EI0001.md)) | `InitGroupStage` | `EnvConfig` | - |
+| EI0002 | `Communication_Error_Timeout` ([Communication Operator Execution Timeout](./task_exec_stage_troubleshooting.md#troubleshooting-approach)) | `TaskExecStage` | `Timeout` | `HOST` / `AICPU` / `AIV` / `CCU` |
+| EI0003 | `Invalid_Argument_Collective_Communication_Operator` (Collective Communication Operator Input Parameter Verification Failure) | `TaskExecStage` | `InvalidArgument` | - |
+| EI0004 | `File_Operation_Error_Parse` ([rankTable or Topology File Read and Parse Failure](rank_table_file_read_fail_EI0004.md)) | `InitGroupStage` | `RanktableConfig` | - |
+| EI0005 | `Invalid_Argument` ([Parameter Consistency Verification Failure](./param_consistency_check_EI0005.md#parameter-consistency-check-ei0005)) | `InitChannelStage` | `ParameterConflict` | - |
+| EI0006 | `Communication_Error_Get_Socket` ([Parameter Plane Link Setup Timeout](./link_timeout_EI0006.md#link-setup-timeout-ei0006)) | `InitChannelStage` | `Timeout` | - |
+| EI0007 | `Resource_Error` (Resource Initialization or Allocation Failure) | `InitGroupStage` / `InitChannelStage` | `Resource` | - |
+| EI0008 | `Package_Error_Incorrect_HCCL_Version` (Version Consistency Verification Failure) | `InitChannelStage` | `VersionConflict` | - |
+| EI0009 | `Communication_Error_Initialize_Transport` (Transport Initialization Failure) | `InitGroupStage` | `RunFailed` | - |
+| EI0010 | `Communication_Error_P2P` ([P2P Communication Failure](./link_timeout_EI0006.md#link-setup-timeout-ei0006)) | `InitChannelStage` | `Timeout` | - |
+| EI0011 | `Resource_Error_Insufficient_Device_Memory` (NPU Memory Allocation Failure) | `InitChannelStage` | `Resource` | - |
+| EI0012 | `Execution_Error_SDMA` ([SDMA Task Exception](./_dump_task_exception_mechanism.md#task-exception-mechanism)) | `TaskExecStage` | `RunFailed` | `AICPU` |
+| EI0013 | `Execution_Error_ROCE_CQE` ([RoCE CQE Error](./_dump_task_exception_mechanism.md#task-exception-mechanism)) | `TaskExecStage` | `RunFailed` | `CQE ERROR` |
+| EI0014 | `Config_Error_Ranktable` ([Invalid rankTable Configuration Value](_dump_cluster_info_verify_fail.md)) | `InitGroupStage` | `RanktableCheck` | - |
+| EI0015 | `Communication_Error_Ranktable_Detect` ([Cluster Information Probing or Negotiation Failure](_dump_cluster_info_nego.md), see also [Cluster Information Verification](_dump_cluster_info_verify_fail.md)) | `InitGroupStage` | `RanktableDetect` / `RanktableCheck` | - |
+| EI0016 | `Config_Error` ([Communicator Configuration Item Verification Failure](_dump_cluster_info_verify_fail.md)) | `InitGroupStage` | `RanktableCheck` | - |
+| EI0017 | `Config_Error_Ranktable` ([rankTable Missing Configuration Item](rank_table_file_read_fail_EI0004.md)) | `InitGroupStage` | `RanktableConfig` | - |
+| EI0018 | `Execution_Error_UB_CQE` ([UB CQE Error](./_dump_task_exception_mechanism.md#task-exception-mechanism)) | `TaskExecStage` | `RunFailed` | `AICPU` / `CCU` |
+| EI0019 | `Communication_Error_Bind_IP_Port` ([Host Network Card Port Binding Failure](_dump_cluster_info_nego.md)) | `InitChannelStage` / `InitGroupStage` | `Resource` / `RanktableDetect` | - |
+| EI0020 | `Communication_Error_Bind_IP_Port` ([NPU Network Card Port Binding Failure](_dump_cluster_info_nego.md)) | `InitChannelStage` / `InitGroupStage` | `Resource` / `RanktableDetect` | - |
 
-The error code descriptions are subject to the product scope indicated in the table. Multi-level search keywords are used to locate the fault phase and are not used to uniquely identify an error code. For Ascend 950PR&950DT products, both EI0014 and EI0016 belong to configuration verification during the communicator initialization phase, so they share the same search keywords. The specific cause must be distinguished by combining the error code and the error message.
+Multiple error codes may share a group of keywords. For example, both EI0014 and EI0016 may report `[InitGroupStage][RanktableCheck]`, which can be distinguished by combining the error code and the log body.
+Both EI0019 and EI0020 can use `[InitChannelStage][Resource]` or `[InitGroupStage][RanktableDetect]` to search the log.
+`[TaskExecStage][RunFailed]` is also used for other execution abnormalities of HOST, AICPU, AIV, and CCU, and it is necessary to combine with the service error to confirm whether a specific error code is reported.
+When the heartbeat detects a CQE error, `[TaskExecStage][HeartbeatAbnormal][CQE ERROR]` can be used to search the log.
 
-For example, you can use `grep -F '[TaskExecStage][InvalidArgument]'` to locate operator input argument verification errors, and use `grep -F '[TaskExecStage][Timeout][AICPU]'` to locate AICPU execution timeouts. `Communicator Key Info`, `LocalRank Key Info`, and `LinkInfo` are used to assist in searching for communicator, local rank, and link information, and can be combined as needed.
+For example, you can use `grep -F '[TaskExecStage][InvalidArgument]'` to locate operator input parameter verification errors, and use `grep -F '[TaskExecStage][Timeout][AICPU]'` to locate AICPU execution timeouts. `Communicator Key Info`, `LocalRank Key Info`, and `LinkInfo` are used to assist in searching for communicator, local rank, and link information, and can be combined as needed.
 
 <!-- end id10 -->
 
 <!-- npu="A3,910b" id11 -->
-The following error code description table applies to Atlas A3 products and Atlas A2 products.
+The following error code description table is applicable to Atlas A3 products and Atlas A2 products.
+`-` indicates that the keyword at this level has no fixed value.
 
-| Error Code | Error Code Description |
-| --- | --- |
-| EI0001 | [Environment Variable Configuration Error](_dump_env_config_error_EI0001.md) |
-| EI0002 | [Communication Operator Execution Timeout](task_exec_stage_troubleshooting.md#troubleshooting-approach) |
-| EI0003 | Collective communication operator input argument verification failure. Determine the cause based on the specific input argument in the error message. |
-| EI0004 | [Rank Table File Loading Failure](_dump_rank_table_load_fail.md) |
-| EI0005 | [Parameter Consistency Verification Failure](param_consistency_check_EI0005.md#parameter-consistency-check-ei0005) |
-| EI0006 | [Communication Operator Parameter Plane Link Setup Timeout](link_timeout_EI0006.md#link-setup-timeout-ei0006) |
-| EI0007 | Resource initialization failure. Determine the specific failure cause based on the error message. |
-| EI0008 | HCCL version inconsistency verification failure. Determine the cause based on the version information in the error message. |
-| EI0009 | Transfer initialization failure. Determine the specific failure cause based on the error message. |
-| EI0010 | Inter-card link setup failure within a server. Determine the specific failure cause based on the error message. |
-| EI0011 | [QP Memory Resource Allocation Failure](qp_mem_resource_apply_EI0011.md#qp-memory-resource-allocation-ei0011) |
-| EI0012 | [SDMA Task Exception During Operator Execution](./sdma_error_EI0012.md#sdma-error-ei0012) |
-| EI0013 | [ROCE CQE ERROR Exception During Operator Execution](./error_cqe_report_EI0013.md#error-cqe-error-report-ei0013) |
-| EI0014 | [Cluster Information Verification Failure](_dump_cluster_info_verify_fail.md) |
-| EI0015 | [Communicator Cluster Information Negotiation Phase Timeout](_dump_cluster_info_nego.md) |
-| EI0016 | [TLS Information Configuration Inconsistency](tls_info_config_inconsistent_EI0016.md) |
-| EI0019 | [Server Node Port Binding Failure During Communicator Creation](./server_node_port_bind_fail_EI0019.md#server-node-port-binding-failure-ei0019) or [Port Binding Failure During Parameter Plane Link Setup](./param_port_bind_fail_EI0019.md#parameter-plane-port-binding-failure-ei0019) |
-| EI9999 | HCCL internal error. Troubleshoot by combining CANN logs. If the issue persists, contact technical support. |
+| Error Code | Error Code Description | Primary Keyword | Secondary Keyword | Tertiary Keyword |
+| --- | --- | --- | --- | --- |
+| EI0001 | [Environment Variable Configuration Error](_dump_env_config_error_EI0001.md) | `InitGroupStage` | `EnvConfig` | - |
+| EI0002 | [Communication Operator Execution Timeout](task_exec_stage_troubleshooting.md#troubleshooting-approach) | `TaskExecStage` | `Timeout` | `HOST` / `HOST_TS` / `AICPU` / `AIV` |
+| EI0003 | Collective communication operator input parameter verification failure. Determine the cause based on the specific input argument in the error message. | `TaskExecStage` | `InvalidArgument` | - |
+| EI0004 | [Rank Table File Loading Failure](_dump_rank_table_load_fail.md) | `InitGroupStage` | `RanktableConfig` | - |
+| EI0005 | [Parameter Consistency Verification Failure](param_consistency_check_EI0005.md#parameter-consistency-check-ei0005) | `InitChannelStage` | `ParameterConflict` | - |
+| EI0006 | [Communication Operator Parameter Plane Link Setup Timeout](link_timeout_EI0006.md#link-setup-timeout-ei0006) | `InitChannelStage` | `Timeout` | - |
+| EI0007 | Resource initialization failure. Determine the specific failure cause based on the error message. | `InitGroupStage` | `Resource` | - |
+| EI0008 | HCCL version inconsistency verification failure. Determine the cause based on the version information in the error message. | `InitChannelStage` | `VersionConflict` | - |
+| EI0009 | Transfer initialization failure. Determine the specific failure cause based on the error message. | `InitGroupStage` | `Resource` | - |
+| EI0010 | Inter-card link setup failure within a server. Determine the specific failure cause based on the error message. | `InitChannelStage` | `Timeout` | - |
+| EI0011 | [QP Memory Resource Allocation Failure](qp_mem_resource_apply_EI0011.md#qp-memory-resource-allocation-ei0011) | `InitGroupStage` | `Resource` | - |
+| EI0012 | [SDMA Task Exception During Operator Execution](./sdma_error_EI0012.md#sdma-error-ei0012) | `TaskExecStage` | `RunFailed` | `HOST` / `HOST_TS` / `AICPU` / `AIV` |
+| EI0013 | [RoCE CQE Error](./error_cqe_report_EI0013.md#error-cqe-error-report-ei0013) | `TaskExecStage` | `HeartbeatAbnormal` | `CQE ERROR` / `ROCE CQE ERROR` |
+| EI0014 | [Cluster Information Verification Failure](_dump_cluster_info_verify_fail.md) | `InitGroupStage` | `RanktableCheck` | - |
+| EI0015 | [Communicator Cluster Information Negotiation Phase Timeout](_dump_cluster_info_nego.md) | `InitGroupStage` | `RanktableDetect` | - |
+| EI0016 | [TLS Information Configuration Inconsistency](tls_info_config_inconsistent_EI0016.md) | `InitGroupStage` | `RanktableCheck` | - |
+| EI0019 | [Parameter Plane Link Setup Phase Port Binding Failure](./param_port_bind_fail_EI0019.md#parameter-plane-port-binding-failure-ei0019)/[Communicator Creation Phase Server Node Port Binding Failure](./server_node_port_bind_fail_EI0019.md#server-node-port-binding-failure-ei0019) | `InitGroupStage` / `InitChannelStage` | `RanktableDetect` | - |
+| EI9999 | HCCL internal error. Troubleshoot by combining CANN logs. If the issue persists, contact technical support. | - | - | - |
+
+Multiple error codes may share `[InitGroupStage][Resource]`, which can be distinguished by combining the service error code and the log body. When troubleshooting EI0009, search for `RoCE link status is down` in the same log. When troubleshooting EI0011, use `create qp failed` to locate the QP creation failure, and then search for `out of memory` in nearby logs of the same process.
+
+EI0012 may also be reported when an AIV task execution fails. Search for `[TaskExecStage][RunFailed][AIV]` and check the log body.
+
+The two scenarios of EI0019 can be distinguished by `socket type` in the log. `socket type[0]` or `socket type[1]` indicates parameter plane port binding failure, with the prefix `[InitGroupStage][RanktableDetect]`. `socket type[2]` indicates Host-side network card port binding failure during communicator creation, with the prefix `[InitChannelStage][RanktableDetect]`.
 
 <!-- end id11 -->
+
+When no error code is reported in the service log, the following keywords can be used to search the plog log.
+
+- `[TaskExecStage][HeartbeatAbnormal]` indicates that a heartbeat abnormality is detected during the operator execution phase. The log body can be combined to distinguish heartbeat loss, process hang, and CQE errors. See [Cluster Heartbeat Mechanism](_dump_cluster_heartbeat_mechanism.md#cluster-heartbeat-mechanism).
+- `[TaskExecStage][Not Supported]` indicates that the current operator or configuration is not supported. The specific limitation can be confirmed based on the log body.

@@ -1,6 +1,6 @@
 # HCCL_RDMA_SL Configuration Error (EI0001)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:29.982Z pushedAt=2026-11-11T07:44:57.404Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:38.145Z pushedAt=2026-12-22T04:01:25.401Z nl=2 -->
 
 ## Symptoms
 

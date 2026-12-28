@@ -1,6 +1,6 @@
 # AHC
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:21:07.403Z pushedAt=2026-11-10T09:19:00.985Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:14:56.955Z pushedAt=2026-12-21T09:14:09.749Z nl=2 -->
 
 ## Algorithm Description
 
@@ -17,7 +17,7 @@ The core idea of this algorithm is to regroup the NPUs and their data within the
 
 2. Define "logical same-number" cards and implement inter-group AllReduce based on these cards.
     1. The data to be reduced in each group is split according to the data boundaries between NPU cards within the group, forming several uneven data blocks.
-    2. Each data segment within a group has a counterpart of equal size in every other group. Based on this data correspondence, a corresponding relationship is also established between NPUs across groups. NPUs that share such a correspondence are referred to as “logical same-number” cards.
+    2. Each data segment within a group has a counterpart of equal size in every other group. Based on this data correspondence, a corresponding relationship is also established between NPUs across groups. NPUs that share such a correspondence are referred to as "logical same-number" cards.
     3. Perform AllReduce across logical same-number cards.
 
 3. Perform AllGather across NPUs within each group.

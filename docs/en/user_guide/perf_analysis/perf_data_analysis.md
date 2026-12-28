@@ -1,6 +1,6 @@
 # Profile Data Analysis
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:51:02.117Z pushedAt=2026-11-16T06:28:10.258Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T15:00:31.056Z pushedAt=2026-12-23T13:41:35.965Z nl=2 -->
 
 This section describes how to analyze profile data using typical use cases.
 

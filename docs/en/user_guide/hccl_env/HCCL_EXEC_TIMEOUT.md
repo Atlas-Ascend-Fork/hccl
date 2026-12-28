@@ -1,6 +1,6 @@
 # HCCL_EXEC_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:54.976Z pushedAt=2026-11-16T06:28:10.155Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:54.765Z pushedAt=2026-12-23T13:41:35.865Z nl=2 -->
 
 ## Function
 

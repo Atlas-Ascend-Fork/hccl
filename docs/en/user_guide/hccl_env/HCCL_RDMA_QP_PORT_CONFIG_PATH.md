@@ -1,6 +1,6 @@
 # HCCL_RDMA_QP_PORT_CONFIG_PATH
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:47.121Z pushedAt=2026-11-16T06:28:10.205Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:57:45.616Z pushedAt=2026-12-25T03:21:10.342Z nl=2 -->
 
 ## Function
 
@@ -16,7 +16,7 @@ export HCCL_RDMA_QP_PORT_CONFIG_PATH=/home/tmp
 
 Here, `/home/tmp` is the storage path of the configuration file `MultiQpSrcPort.cfg` that maps `<srcIP,dstIP>` and ports. Both absolute and relative paths are supported, and the maximum path length must be less than or equal to 4,096 characters.
 
-You need to defien the `MultiQpSrcPort.cfg` file (note that the file name must remain "MultiQpSrcPort.cfg") as follows:
+You need to define the `MultiQpSrcPort.cfg` file (note that the file name must remain "MultiQpSrcPort.cfg") as follows:
 
 ```text
 srcIP1,dstIP1=srcPort0,srcPort1,...,srcPortN
@@ -51,6 +51,12 @@ export HCCL_RDMA_QP_PORT_CONFIG_PATH=/home/tmp
 - The priorities of QP-related configurations are as follows:
 
     Environment variable HCCL_RDMA_QP_PORT_CONFIG_PATH \> environment variable HCCL_RDMA_QPS_PER_CONNECTION.
+
+<!-- npu="950" id7 -->
+- For Ascend 950PR&950DT products, when you use host-side RoCE NICs, the following constraints apply:
+
+    When `HCCL_RDMA_QP_PORT_CONFIG_PATH` is configured alone and the specified configuration file is configured with one source port, the number of created QPs is determined by the number of bus paths supported by the RoCE NIC.
+<!-- end id7 -->
 
 <!-- npu="A3,910b" id6 -->
 - For Atlas A3 products and Atlas A2 products, QP-related configuration can also be set through the hccn_tool. The priority of hccn_tool configuration and this environment variable is as follows:

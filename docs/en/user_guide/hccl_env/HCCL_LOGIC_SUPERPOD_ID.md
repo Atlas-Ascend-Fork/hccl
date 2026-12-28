@@ -1,14 +1,14 @@
 # HCCL_LOGIC_SUPERPOD_ID
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:34.962Z pushedAt=2026-11-16T06:28:10.177Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:40.586Z pushedAt=2026-12-23T13:41:35.885Z nl=2 -->
 
 ## Function
 
-In SuperPoD networking on Atlas A3 products, if the rank table file is not used to configure cluster resource information, set this environment variable to specify the SuperPoD ID to which the process running on the current node belongs. This divides a physical SuperPoD into multiple logical SuperPoDs.
+For SuperPod networking of Atlas A3 products and Ascend 950PR&950DT products, if not using a rank table file to configure cluster resource information, use this environment variable to specify the SuperPoD ID of the current process. This partitions one physical SuperPoD into multiple logical SuperPoDs.
 
-The value of this environment variable is a string with fewer than 128 characters in length, and defaults to null.
+The value of this environment variable is of the string type, with a maximum length of 128 bytes. The default value is an empty string.
 
-If this environment variable is not configured, the value of `Super Pod ID` in the environment is obtained as the SuperPoD ID. You can query this value running `npu-smi info -t spod-info -i <id> -c <chip_id>`.
+If this environment variable is not configured, the value of `super_pod_id` in the environment is obtained as the SuperPoD ID. For Atlas A3 products, run the `npu-smi info -t spod-info -i <id> -c <chip_id>` command to view this value. For Ascend 950PR&950DT products, run the `npu-smi info -t spod-info -i <id>` command to view this value.
 
 ## Configuration Example
 
@@ -24,7 +24,7 @@ export HCCL_LOGIC_SUPERPOD_ID=super_pod_id_1
 ## Applicable Products
 
 <!-- npu="950" id1 -->
-- Ascend 950PR&950DT products: Not supported
+- Ascend 950PR&950DT products: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - Atlas A3 products: Supported

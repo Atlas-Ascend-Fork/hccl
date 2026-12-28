@@ -1,6 +1,6 @@
 # HCCL_SOCKET_IFNAME Configuration Error (EI0001)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:25.919Z pushedAt=2026-11-11T07:46:43.162Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:41.730Z pushedAt=2026-12-22T06:19:56.588Z nl=2 -->
 
 ## Symptoms
 

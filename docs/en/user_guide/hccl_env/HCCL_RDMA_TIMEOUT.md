@@ -1,6 +1,6 @@
 # HCCL_RDMA_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:55.447Z pushedAt=2026-11-16T06:28:10.210Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:25.896Z pushedAt=2026-12-23T13:41:35.914Z nl=2 -->
 
 ## Function
 
@@ -31,7 +31,7 @@ The formula for the minimum RDMA NIC retry timeout is: *4.096 μs x 2^timeout*, 
 ## Configuration Example
 
 ```bash
-# Set the coefficient of the RDMA NIC retransmission timeout to 6. When the NIC enables RDMA, the minimum retransmission timeout is: 4.096μs * 2^6
+# When the coefficient of the RDMA NIC retransmission timeout is configured as 6, the minimum retransmission timeout when the NIC enables the RDMA function is: 4.096μs * 2^6
 export HCCL_RDMA_TIMEOUT=6
 ```
 

@@ -1,6 +1,6 @@
 # HCCL_INTRA_ROCE_ENABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:24.516Z pushedAt=2026-11-16T06:28:10.172Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:40.482Z pushedAt=2026-12-23T13:41:35.883Z nl=2 -->
 
 ## Function
 
@@ -61,5 +61,5 @@ export HCCL_INTRA_ROCE_ENABLE=1
 - Atlas training products: Only [Atlas 300T Pro](https://support.huawei.com/enterprise/en/ascend-computing/atlas-300t-pro-pid-256118195) is supported.
 <!-- end id2 -->
 <!-- npu="310p" id8 -->
-- Atlas inference products: Not supported.
+- Atlas inference products: Not supported
 <!-- end id8 -->

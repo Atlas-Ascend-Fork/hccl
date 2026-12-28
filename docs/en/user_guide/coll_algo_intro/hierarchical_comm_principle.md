@@ -1,6 +1,6 @@
 # Hierarchical Communication Principles
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:21:30.630Z pushedAt=2026-11-10T09:36:29.249Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:15:17.933Z pushedAt=2026-12-21T09:15:05.110Z nl=2 -->
 
 The following uses the communication operators ReduceScatter, AllGather, and AllReduce as examples to introduce the hierarchical communication flow.
 

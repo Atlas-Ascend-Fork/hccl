@@ -1,6 +1,6 @@
 # Troubleshooting Approach
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:14.228Z pushedAt=2026-11-11T07:22:38.313Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:16.799Z pushedAt=2026-12-21T10:24:42.372Z nl=2 -->
 
 The appearance of the EI0001 error code in service logs indicates an HCCL environment variable configuration error. Generally, the ERROR MESSAGE in the printed logs and the CANN logs display the name of the environment variable with the configuration error, the cause of the error, and the valid configuration range. For any questions, refer to [Environment Variable Reference](../hccl_env/README.md).
 

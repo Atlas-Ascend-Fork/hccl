@@ -1,6 +1,6 @@
 # Process Hang or Peer Heartbeat Loss
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:33.667Z pushedAt=2026-11-11T08:41:22.094Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:30.694Z pushedAt=2026-12-22T09:12:19.188Z nl=2 -->
 
 ## Symptoms
 

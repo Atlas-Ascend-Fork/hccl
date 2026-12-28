@@ -1,10 +1,10 @@
 # HCCL_HOST_RDMA_UDP_PORTS_LIST
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:01.393Z pushedAt=2026-11-16T06:28:10.160Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:16.431Z pushedAt=2026-12-23T13:41:35.869Z nl=2 -->
 
 ## Function
 
-In RoCE communication over host NICs, if you need to specify the UDP source ports used by multiple QPs (Queue Pairs), you can use this environment variable to configure a UDP source port list based on the NPU physical device ID.
+When using a host-side RoCE NIC, use this environment variable to configure the UDP source port list by NPU physical device ID and specify the UDP source ports used by multiple QPs (Queue Pairs).
 
 In addition, you can manually create the `/etc/hcomm.cfg` file to configure the QP count and UDP source port list.
 
@@ -21,28 +21,30 @@ This environment variable is configured in the following format:
 
 HCCL selects the corresponding UDP source port list based on the NPU physical device ID currently in use. If the number of QPs is greater than the number of UDP source ports, the ports are used cyclically starting from the first port in the list. If the number of QPs is smaller than the number of UDP source ports, only the first ports matching the number of QPs are used.
 
-This environment variable applies only when specifying UDP source ports and does not change the number of QPs used between two ranks. The number of QPs can be configured through the environment variable [HCCL_RDMA_QPS_PER_CONNECTION](HCCL_RDMA_QPS_PER_CONNECTION.md). By default, this environment variable is not configured, and the system selects UDP source ports based on other configurations or the default mode.
+To specify both the QP count and UDP source ports simultaneously, use [HCCL_RDMA_QPS_PER_CONNECTION](HCCL_RDMA_QPS_PER_CONNECTION.md) together with this environment variable. The former configures the number of QPs used, and this environment variable specifies the UDP source port list. By default, this environment variable is not configured. In this case, the system selects UDP source ports according to other configurations or the default mode.
 
 ## Configuration Example
 
 ```bash
+export HCCL_RDMA_QPS_PER_CONNECTION=2
 export HCCL_HOST_RDMA_UDP_PORTS_LIST="0:10000,10015;1:10016,10031"
 ```
 
-The preceding configuration indicates that NPU physical device 0 uses UDP source ports 10000 and 10015, and NPU physical device 1 uses UDP source ports 10016 and 10031.
+Use two QPs. NPU physical device 0 uses UDP source ports 10000 and 10015. NPU physical device 1 uses UDP source ports 10016 and 10031.
 
 ## Constraints
 
-- This environment variable takes effect only in RoCE communication use cases over host NICs.
+- This environment variable takes effect only when using a host-side RoCE NIC.
+- When only one UDP source port is configured for the current NPU physical device through `HCCL_HOST_RDMA_UDP_PORTS_LIST`, `HCCL_RDMA_QPS_PER_CONNECTION` is not set, and no other QP count configuration takes effect, the number of QPs created is determined by the number of bus paths supported by the host-side RoCE NIC.
 - If the NPU physical device ID in use is not configured for this environment variable, this environment variable does not specify UDP source ports.
 - This environment variable has lower priority than the UDP source port configuration in `/etc/hcomm.cfg` and higher priority than the environment variable [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md). If `/etc/hcomm.cfg` does not provide the configuration for the NPU physical device currently in use, the UDP source port list matching that device in this environment variable is used first. If this environment variable does not provide the configuration for that device, the configuration matching the current IP pair in HCCL_RDMA_QP_PORT_CONFIG_PATH or the default method is used.
 - If the configuration format or value is invalid, communicator initialization fails.
 
 ## Setting the Configuration File
 
-In RoCE communication over host NICs, you can configure the QP count and UDP source port list by NPU physical device ID through `/etc/hcomm.cfg`, so that RDMA communication between two ranks uses multiple QPs.
+When using a host-side RoCE NIC, configure the QP count and UDP source port list by NPU physical device ID through `/etc/hcomm.cfg` to enable RDMA communication to use multiple QPs.
 
-HCCL selects the corresponding configuration based on the NPU physical device ID currently in use. The configuration of the same physical device applies to RoCE communication performed by that device over host NICs.
+HCCL selects the matching configuration based on the NPU physical device ID currently used. The configuration of the same physical device applies to the communication performed by the device through the host-side RoCE NIC.
 
 ### Configuration Format
 
@@ -54,13 +56,13 @@ multi_qp_count_<phy_dev_id>=<qp_count>
 multi_qp_udp_ports_<phy_dev_id>=<src_port0>,<src_port1>,...,<src_portN>
 ```
 
-- `phy_dev_id` is the NPU physical device ID, configured as a non-negative decimal integer with a value range of \[0, 4294967295\]. Except for device ID 0, it cannot contain leading zeros. For example, device ID 1 cannot be written as `01`. The three configuration items of the same device use the same physical device ID.
+- `phy_dev_id` is the NPU physical device ID, configured as a non-negative decimal integer with a value range of \[0,4294967295\]. Except for device ID 0, it cannot contain leading zeros. For example, device ID 1 cannot be written as `01`. The configuration items of the same device use the same physical device ID.
 - `udp_port_mode` is the UDP port configuration mode. Currently, only `multi_qp` is supported.
-- `qp_count` is the QP count, configured as a decimal integer with a value range of \[1, 32\].
-- `src_port` is the UDP source port, configured as a decimal integer with a value range of \[1, 65535\]. Ports 1 to 1023 are system-reserved ports and should be bypassed. Each NPU physical device must be configured with 1 to 32 UDP source ports, separated by commas (,), with no spaces inside the list.
+- `qp_count` is the QP count, configured as a decimal integer with a value range of \[1,32\]. When `qp_count` is `1`, the number of QPs created is determined by the number of bus paths supported by the host-side RoCE NIC.
+- `src_port` specifies the UDP source port, configured as a decimal integer with a value range of \[1, 65535\]. Ports 1 to 1023 are reserved for the system. Avoid using these ports. The value of `multi_qp_udp_ports` can be empty. When specifying ports, each NPU physical device can specify 1 to 32 UDP source ports. Use commas (`,`) between ports. The list cannot contain spaces.
 - Each config occupies a single line. Empty lines and comment lines starting with `#` are ignored. Inline comments cannot be added after a config value.
 
-The length of the UDP source port list can differ from the QP count. If the QP count is greater than the UDP source port count, ports are used cyclically starting from the first port in the list. If the QP count is less than the UDP source port count, only the first ports equal to the QP count are used.
+When the UDP source port list is not empty, if the QP count is greater than the number of ports, ports are used cyclically starting from the first port in the list. If the QP count is less than the number of ports, only the first N ports are used, where N is the QP count.
 
 ### Configuration Example
 
@@ -74,23 +76,24 @@ multi_qp_udp_ports_0=10000,10015,10030,10045
 
 # NPU physical device 1
 udp_port_mode_1=multi_qp
-multi_qp_count_1=2
-multi_qp_udp_ports_1=10016,10031
+multi_qp_count_1=1
+multi_qp_udp_ports_1=
 ```
 
-The preceding configuration indicates that NPU physical device 0 uses 4 QPs with UDP source ports 10000, 10015, 10030, and 10045 in sequence, and NPU physical device 1 uses 2 QPs with UDP source ports 10016 and 10031 in sequence.
+NPU physical device 0 uses four QPs, with UDP source ports 10000, 10015, 10030, and 10045 in sequence. NPU physical device 1 creates QPs based on the number of bus paths supported by the host-side RoCE NIC.
 
 ### Constraints
 
-- This configuration takes effect only in RoCE communication over host NICs.
-- For each configured NPU physical device, `udp_port_mode`, `multi_qp_count`, and `multi_qp_udp_ports` must be provided together. If any device is missing a parameter, or it uses an invalid physical device ID format or value, communicator initialization fails and does not fall back to other configuration methods. If the same parameter is set repeatedly, its first configuration is used.
+- This configuration takes effect only when using a host-side RoCE NIC.
+- For each configured NPU physical device, `udp_port_mode`, `multi_qp_count`, and `multi_qp_udp_ports` must be provided simultaneously. When the port list is left empty, the line `multi_qp_udp_ports_<phy_dev_id>=` must still be retained. An empty list indicates the default mode, in which UDP source ports are allocated by the driver.
+- If any device lacks a required item, the physical device ID format is invalid, or the value is invalid, communicator initialization fails and does not fall back to other configuration modes. When the same configuration item is configured repeatedly, the value that appears first is used.
 - If the file does not exist or cannot be opened, the file configuration is not used, and other configurations or the default method will be used. If the NPU physical device ID currently in use is not configured in the file, the device uses other configurations or the default method.
-- In RoCE communication over host NICs, the QP count and the UDP source port list are selected in a descending order, and only the configuration matching the current device or IP pair is used.
+- When using a host-side RoCE NIC, the selection order of the QP count and UDP source port list is as follows. In the table, priority decreases from top to bottom. Only the configuration matching the current device or IP pair is used.
 
     | Configuration | Order |
     | --- | --- |
-    | QP count | QP count explicitly specified by the communication channel > `multi_qp_count` in `/etc/hcomm.cfg` > Port count in the file specified by [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md) > [HCCL_RDMA_QPS_PER_CONNECTION](HCCL_RDMA_QPS_PER_CONNECTION.md) (default value: 1) |
-    | UDP source port list | `multi_qp_udp_ports` in `/etc/hcomm.cfg` > `HCCL_HOST_RDMA_UDP_PORTS_LIST` > Port list in the file specified by [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md) > Default method |
+    | QP count | QP count explicitly specified by the communication channel > `multi_qp_count` in `/etc/hcomm.cfg` > Number of ports in the file specified by [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md) > [HCCL_RDMA_QPS_PER_CONNECTION](HCCL_RDMA_QPS_PER_CONNECTION.md) (default: 1). When the value selected in this order is 1, the number of QPs created is determined by the number of bus paths supported by the host-side RoCE NIC. |
+    | UDP source port list | Port list of the current device (when explicitly left empty in `/etc/hcomm.cfg`, UDP source port numbers are allocated by the driver) > Port list matching the current IP pair in the file specified by [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md) > Default mode (UDP source ports allocated by the driver) |
 
 - The configuration is read when the configuration manager is initialized for the first time in the process and is cached after success. After modifying the file, restart the communication service process for the new configuration to take effect.
 

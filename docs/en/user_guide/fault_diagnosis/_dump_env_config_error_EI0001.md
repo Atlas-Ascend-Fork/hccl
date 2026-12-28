@@ -1,6 +1,6 @@
 # Environment Variable Configuration Error (EI0001)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:24:37.294Z pushedAt=2026-11-10T11:57:39.489Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:02.631Z pushedAt=2026-12-21T09:33:52.138Z nl=2 -->
 
 Troubleshooting ideas and solutions for common scenarios of HCCL environment variable configuration errors (EI0001).
 

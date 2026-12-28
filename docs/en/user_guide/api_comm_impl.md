@@ -1,15 +1,15 @@
 # Implementing Communication Functions Using the Communication Library API
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:29:43.079Z pushedAt=2026-11-12T08:45:22.973Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:24:39.749Z pushedAt=2026-12-23T02:16:58.695Z nl=2 -->
 
-## Overview
+## Introduction
 
 HCCL provides development interfaces in both C and Python languages for implementing distributed capabilities.
 
 - The C language interface is used for framework adaptation in single-operator mode to implement distributed capabilities.
 - The Python language interface is used for framework adaptation in graph mode. Currently, it is only used for implementing distributed optimization of TensorFlow networks on AI processors.
 
-**This chapter describes how to call the HCCL C language interface to develop collective communication functions.**
+**This section describes how to call the HCCL C language interface to develop collective communication functions.**
 
 The main development process for developers to implement collective communication functions by calling HCCL C language interfaces is as follows.
 
@@ -51,7 +51,7 @@ Communicators can be created in the following ways, depending on the user scenar
 In multi-machine collective communication scenarios where a communicator is created based on a cluster information configuration file (rank table file), each card requires a separate process. Follow the procedure below to create the communicator:
 
 1. Construct a rank table file. (For rank table file configuration, see [Cluster Information Configuration](./cluster_info_config/README.md).)
-2. Each card calls the [HcclCommInitClusterInfo](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitClusterInfo.md) API to create a communicator, or calls the [HcclCommInitClusterInfoConfig](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitClusterInfoConfig.md) API to create a communicator with specific configurations.
+2. Each card calls the [HcclCommInitClusterInfo](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitClusterInfo.md) API to create a communicator, or calls the [HcclCommInitClusterInfoConfig](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitClusterInfoConfig.md) API to create a communicator with a specific configuration.
 
 A simple code snippet is as follows:
 
@@ -64,7 +64,7 @@ A simple code snippet is as follows:
     // Initialize the HCCL communicator.
     HcclCommInitClusterInfo(rankTableFile, devId, &hcclComm);
    
-    /*  Collective communication operations  */
+    /*  Collective communication operation  */
 
     // Destroy the HCCL communicator.
     HcclCommDestroy(hcclComm);
@@ -74,7 +74,7 @@ A simple code snippet is as follows:
 
 For the following products:
 <!-- npu="950" id1 -->
-- Ascend 950PR&950DT products
+- Ascend 950PR&950DT Products
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
 - Atlas A3 products
@@ -83,7 +83,7 @@ For the following products:
 - Atlas A2 products
 <!-- end id3 -->
 
-If the service runs in a single-card multi-process scenario, it is recommended that you configure the "device_port" field in the rank table configuration file, and different business processes need to set different port numbers. Otherwise, the service may fail to run due to port conflicts. Note, however, that multiple processes will have a certain impact on resource overhead and communication performance.
+If the business runs in a single-card multi-process scenario, it is recommended that you configure the `device_port` field in the rank table configuration file, and different business processes need to set different port numbers. Otherwise, the business may fail to run due to port conflicts. Note, however, that multiple processes will have a certain impact on resource overhead and communication performance.
 
 ### Creating a Communicator Based on Root Node Information
 
@@ -110,14 +110,14 @@ In multi-machine collective communication scenarios, if a complete cluster infor
             # Configure the IP protocol version used by the communication NIC during HCCL initialization. AF_INET: IPv4; AF_INET6: IPv6
             export HCCL_SOCKET_FAMILY=AF_INET
             
-            # The following NIC name configuration formats are supported (choose one of the four formats. Multiple NICs can be configured in the environment variable, separated by commas. The first matched NIC is used as the communication NIC.)
+            # The following NIC name configuration formats are supported (select one of the four formats. Multiple NICs can be configured in the environment variable, separated by commas. The first matched NIC is used as the communication NIC.)
             # Exact NIC match
-            export HCCL_SOCKET_IFNAME==eth0,enp0   # Use the specified eth0 or enp0 NIC
-            export HCCL_SOCKET_IFNAME=^=eth0,enp0     # Do not use the eth0 or enp0 NIC
+            export HCCL_SOCKET_IFNAME==eth0,enp0   # Use the specified eth0 or enp0 NIC.
+            export HCCL_SOCKET_IFNAME=^=eth0,enp0     # Do not use the eth0 or enp0 NIC.
             
             # Fuzzy NIC match
-            export HCCL_SOCKET_IFNAME=eth,enp       # Use all NICs whose names start with eth or enp
-            export HCCL_SOCKET_IFNAME=^eth,enp      # Do not use any NIC whose name starts with eth or enp
+            export HCCL_SOCKET_IFNAME=eth,enp       # Use all NICs whose names start with eth or enp.
+            export HCCL_SOCKET_IFNAME=^eth,enp      # Do not use any NIC whose name starts with eth or enp.
             ```
 
         The environment variable HCCL_IF_IP takes precedence over HCCL_SOCKET_IFNAME. If neither HCCL_IF_IP nor HCCL_SOCKET_IFNAME is configured, the system automatically selects the NIC based on the following priority. If the NIC selected on the current node cannot establish a link with the NIC selected on the root node, HCCL connection setup will fail.
@@ -126,26 +126,26 @@ In multi-machine collective communication scenarios, if a complete cluster infor
         NICs other than docker/lo (in ascending lexicographic order of NIC names) > docker NIC > lo NIC
         ```
 
-    3. On the root node, call the [HcclGetRootInfo](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclGetRootInfo.md) API to generate the root node rank identification information "rootInfo", which includes the device IP address, device ID, and other details.
+    3. On the root node, call the [HcclGetRootInfo](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclGetRootInfo.md) API to generate the root node rank identification information `rootInfo`, which includes the device IP address, device ID, and other details.
     4. Broadcast the rank information of the root node to all ranks within the communicator.
-    5. On all nodes in the communicator, call the [HcclCommInitRootInfo](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfo.md) or [HcclCommInitRootInfoConfig](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfoConfig.md) API (which creates a communicator with specific configuration) to initialize the communicator based on the received "rootInfo" and the rank ID of the local rank.
+    5. On all nodes in the communicator, call the [HcclCommInitRootInfo](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfo.md) or [HcclCommInitRootInfoConfig](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfoConfig.md) API (which creates a communicator with a specific configuration) to initialize the communicator based on the received `rootInfo` and the rank ID of the local rank.
 
 - Each AI server corresponds to one business process, and each thread corresponds to one Device. In the scenario where multiple communicators are created through multi-threading, the implementation process is as follows:
        <!-- npu="950" id6 -->
     1. For Ascend 950PR&950DT products, check whether the rootinfo file exists. Skip this step for other products.
 
-        Before creating a communicator based on root node information, check whether the "/etc/hccl_rootInfo.json" file exists. This file records the EID (Entity ID, the identifier of the initiating or receiving object in communication) information for inter-NPU communication and is automatically generated after environment deployment is complete. If this file does not exist, file an issue in the current code repository.
+        Before creating a communicator based on root node information, check whether the `/etc/hccl_rootInfo.json` file exists. This file records the EID (Entity ID, the identifier of the initiator or receiver in communication) information for inter-NPU communication and is automatically generated after environment deployment. If this file does not exist, submit an issue in the current source repository.
        <!-- end id6 -->
 
     2. Refer to [Step 2 of the "Each Device Corresponds to One Business Process" scenario](#set_host_nic) to specify the communication IP address or communication NIC used by the host node during HCCL initialization (optional).
-    3. In the main process, loop through "specifying different Devices + calling the HcclGetRootInfo API" to obtain multiple "rootInfo" entries.
-    4. Each device is matched with a thread, and based on different "rootInfo" information, the [HcclCommInitRootInfo](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfo.md) or [HcclCommInitRootInfoConfig](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfoConfig.md) API is concurrently called to initialize the communicator.
+    3. In the main process, loop through "specifying different Devices + calling the HcclGetRootInfo API" to obtain multiple `rootInfo` entries.
+    4. Each device is matched with a thread, and based on different `rootInfo` information, the [HcclCommInitRootInfo](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfo.md) or [HcclCommInitRootInfoConfig](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitRootInfoConfig.md) API is concurrently called to initialize the communicator.
 
 **Note**:
 
 For the following products:
 <!-- npu="950" id7 -->
-- Ascend 950PR&950DT products
+- Ascend 950PR&950DT Products
 <!-- end id7 -->
 <!-- npu="A3" id8 -->
 - Atlas A3 products
@@ -154,7 +154,7 @@ For the following products:
 - Atlas A2 products
 <!-- end id9 -->
 
-If the service is a single-card multi-process scenario, it is recommended to configure the communication ports used by HCCL on the host side and NPU side through the environment variables "[HCCL_HOST_SOCKET_PORT_RANGE](./hccl_env/HCCL_HOST_SOCKET_PORT_RANGE.md)" and "[HCCL_NPU_SOCKET_PORT_RANGE](./hccl_env/HCCL_NPU_SOCKET_PORT_RANGE.md)" respectively. Otherwise, port conflicts may occur. The configuration example is as follows. However, note that multiple processes have a certain impact on resource overhead and communication performance.
+If the business is a single-card multi-process scenario, it is recommended to configure the communication ports used by HCCL on the host side and NPU side through the environment variables "[HCCL_HOST_SOCKET_PORT_RANGE](./hccl_env/HCCL_HOST_SOCKET_PORT_RANGE.md)" and "[HCCL_NPU_SOCKET_PORT_RANGE](./hccl_env/HCCL_NPU_SOCKET_PORT_RANGE.md)" respectively. Otherwise, port conflicts may occur. The configuration example is as follows. However, note that multiple processes have a certain impact on resource overhead and communication performance.
 >
 > ```bash
 > export HCCL_HOST_SOCKET_PORT_RANGE="auto"
@@ -166,7 +166,7 @@ If the service is a single-card multi-process scenario, it is recommended to con
 In a single-machine communication scenario, developers can create communicators for multiple cards through a single process, where each card corresponds to one thread. The creation process is as follows:
 
 1. Construct the Device list in the communicator, for example: \{0, 1, 2, 3, 4, 5, 6, 7\}, where the Device IDs in the list are logical IDs (which can be queried using the **npu-smi info -m** command). HCCL creates the communicator in the order specified in the list.
-2. Call the [HcclCommInitAll](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommInitAll.md) API in the process to create the communicator.
+2. Call the [HcclCommInitAll](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommInitAll.md) API in the process to create the communicator.
 
 ```c
     uint32_t ndev = 8;
@@ -177,13 +177,13 @@ In a single-machine communication scenario, developers can create communicators 
     // Initialize the HCCL communicator.
     HcclCommInitAll(ndev, devices, comms);
 
-    // Start a thread to perform collective communication operations.
+    // Start threads to perform collective communication operations.
     std::vector<std::unique_ptr<std::thread> > threads(ndev);
     struct ThreadContext args[ndev];
     for (uint32_t i = 0; i < ndev; i++) {
         args[i].device = i;
         args[i].comm = comms[i];
-       /*  Collective communication operations  */      
+       /*  Collective communication operation  */      
     }
 
     // Destroy the HCCL communicator.
@@ -196,20 +196,20 @@ Note that when calling collective communication operation APIs (such as HcclAllR
 
 ### Splitting a Sub-Communicator From an Existing Communicator
 
-HCCL provides the [HcclCreateSubCommConfig](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCreateSubCommConfig.md) API, which splits a sub-communicator with a specific configuration from an existing communicator. This method of creating a sub-communicator does not require socket connection establishment or rank information exchange, and can be used for rapid communicator creation in the event of a service fault.
+HCCL provides the [HcclCreateSubCommConfig](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCreateSubCommConfig.md) API, which splits a sub-communicator with a specific configuration from an existing communicator. This method of creating a sub-communicator does not require socket connection establishment or rank information exchange, and can be used for rapid communicator creation in the event of a business fault.
 
 ```c
 // Initialize the global communicator.
 HcclComm globalHcclComm;
 HcclCommInitClusterInfo(rankTableFile, devId, &globalHcclComm);
-// Communication domain configuration.
+// Communicator configuration
 HcclCommConfig config;
 HcclCommConfigInit(&config);
 config.hcclBufferSize = 50;
 strcpy(config.hcclCommName, "comm_1");
 // Initialize the sub-communicator.
 HcclComm hcclComm;
-uint32_t rankIds[4] = {0, 1, 2, 3};  // Rank list of the sub-communicator.
+uint32_t rankIds[4] = {0, 1, 2, 3};  // Rank list of the sub-communicator
 HcclCreateSubCommConfig(&globalHcclComm, 4, rankIds, 1, devId, &config, &hcclComm);
 ```
 
@@ -218,7 +218,7 @@ HcclCreateSubCommConfig(&globalHcclComm, 4, rankIds, 1, devId, &config, &hcclCom
 
 ### Destroying a Communicator
 
-After collective communication operations are complete, the [HcclCommDestroy](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommDestroy.md) interface must be called to destroy the specified communicator, and the runtime management interface must be called to release the memory, stream, and device resources used for communication.
+After the collective communication operation is completed, call the [HcclCommDestroy](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommDestroy.md) API to destroy the specified communicator, and call the runtime management API to release the memory, stream, and device resources used for communication.
 
 ## Collective Communication
 
@@ -235,7 +235,7 @@ The Broadcast operation broadcasts data from the root node within the communicat
 NOTE
 Only one root node is allowed within the communicator.
 
-Related interface: [HcclBroadcast](../api_ref/comm_op_interface/HcclBroadcast.md).
+Related API: [HcclBroadcast](../api_ref/comm_op_interface/HcclBroadcast.md).
 
 ### Scatter
 
@@ -243,8 +243,7 @@ The Scatter operation evenly distributes data from the root node within the comm
 
 ![Scatter](figures/scatter.png)
 
-NOTE
-Only one root node is allowed within the communicator.
+Note: Only one root node is allowed within the communicator.
 
 Related API: [HcclScatter](../api_ref/comm_op_interface/HcclScatter.md).
 
@@ -289,23 +288,23 @@ The AllReduce operation performs a reduction operation (supporting sum, prod, ma
 
 Note: Each rank can have only one input.
 
-Related interface: [HcclAllReduce](../api_ref/comm_op_interface/HcclAllReduce.md).
+Related API: [HcclAllReduce](../api_ref/comm_op_interface/HcclAllReduce.md).
 
 ### ReduceScatter
 
-The ReduceScatter operation divides the input data of all ranks within the communicator into rank size equal portions, and then performs a reduction operation (such as sum, prod, max, or min) on one portion taken from each rank. Finally, the results are scattered to the output buffer of each rank according to the rank number.
+The ReduceScatter operation divides the input data of all ranks within the communicator into rank-size equal portions, and then performs a reduction operation (such as sum, prod, max, or min) on one of the rank-size portions from each rank. Finally, the results are scattered to the output buffer of each rank according to the rank number.
 
 ![ReduceScatter](figures/reduce_scatter.png)
 
-Related interface: [HcclReduceScatter](../api_ref/comm_op_interface/HcclReduceScatter.md).
+Related API: [HcclReduceScatter](../api_ref/comm_op_interface/HcclReduceScatter.md).
 
 ### ReduceScatterV
 
-The ReduceScatterV operation is similar to the ReduceScatter operation, with the difference that it supports configuring different data volumes for different nodes within the communicator (the data size for different indices on the same rank can be set, but the data size for the same index across different ranks must remain consistent). After performing a reduction operation (such as sum, prod, max, or min) on the data corresponding to each index from each rank, the results are scattered to the output buffer of each rank according to the index.
+The ReduceScatterV operation is similar to the ReduceScatter operation, except that it supports configuring data volumes of different sizes for different nodes within the communicator (the data size of different numbers on the same rank can be set, but the data size of the same number across different ranks must be consistent). It performs a reduction operation (such as sum, prod, max, or min) on the data with the corresponding number of each rank, and then scatters the result to the output buffer of each rank according to the number.
 
 ![ReduceScatterV](figures/reduce_scatterv.png)
 
-Related interface: [HcclReduceScatterV](../api_ref/comm_op_interface/HcclReduceScatterV.md).
+Related API: [HcclReduceScatterV](../api_ref/comm_op_interface/HcclReduceScatterV.md).
 
 ### AlltoAll
 
@@ -331,7 +330,7 @@ The AlltoAllVC operation sends data (with customizable data volumes) to all rank
 
 ![AlltoAllVC](figures/alltoallvc.png)
 
-Related interface: [HcclAlltoAllVC](../api_ref/comm_op_interface/HcclAlltoAllVC.md).
+Related API: [HcclAlltoAllVC](../api_ref/comm_op_interface/HcclAlltoAllVC.md).
 
 ### Calling the API
 
@@ -362,7 +361,7 @@ aclrtMalloc((void**)&recvBuf, malloc_kSize, ACL_MEM_MALLOC_HUGE_ONLY);
 aclrtMallocHost((void**)&hostBuf, malloc_kSize);
 aclrtMemcpy((void*)sendBuf, malloc_kSize, (void*)hostBuf, malloc_kSize, ACL_MEMCPY_HOST_TO_DEVICE);
 
-// Execute the collective communication operation.
+// Perform the collective communication operation.
 HcclAllReduce((void *)sendBuf, (void*)recvBuf, count, HCCL_DATA_TYPE_FP32, HCCL_REDUCE_SUM, hcclComm, stream);
 ```
 
@@ -436,14 +435,14 @@ HCCL provides sample code for implementing collective communication functions us
 
 ### Communicator Code Examples
 
-- [Managing One NPU Device per Process (Initializing Communicator Based on Root Node Information)](https://gitcode.com/cann/hcomm/tree/master/examples/01_communicators/01_one_device_per_process/)
-- [Managing One NPU Device per Process (Initializing Communicator Based on Rank Table)](https://gitcode.com/cann/hcomm/tree/master/examples/01_communicators/02_one_device_per_process_rank_table/)
-- [Managing One NPU Device per Thread](https://gitcode.com/cann/hcomm/tree/master/examples/01_communicators/03_one_device_per_pthread/)
+- [Each process manages one NPU device (initialize the communicator based on root node information)](https://gitcode.com/cann/hcomm/tree/9.3.0/examples/01_communicators/01_one_device_per_process/)
+- [Each process manages one NPU device (initialize the communicator based on the rank table)](https://gitcode.com/cann/hcomm/tree/9.3.0/examples/01_communicators/02_one_device_per_process_rank_table/)
+- [Each thread manages one NPU device](https://gitcode.com/cann/hcomm/tree/9.3.0/examples/01_communicators/03_one_device_per_pthread/)
 
 ### Point-to-Point Communication Sample Code
 
-- [HcclSend/HcclRecv (Basic Send and Receive)](https://gitcode.com/cann/hccl/tree/master/examples/01_point_to_point/01_send_recv/)
-- [HcclBatchSendRecv (Implementing Ring Communication)](https://gitcode.com/cann/hccl/tree/master/examples/01_point_to_point/02_batch_send_recv_ring)
+- [HcclSend/HcclRecv (basic send and receive functions)](https://gitcode.com/cann/hccl/tree/9.3.0/examples/01_point_to_point/01_send_recv/)
+- [HcclBatchSendRecv (implement Ring communication)](https://gitcode.com/cann/hccl/tree/9.3.0/examples/01_point_to_point/02_batch_send_recv_ring)
 
 ### Collective Communication Sample Code
 

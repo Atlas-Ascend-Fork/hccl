@@ -1,6 +1,6 @@
 # Communicator Initialization Phase
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:08.968Z pushedAt=2026-11-11T03:03:59.652Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:13.096Z pushedAt=2026-12-21T09:37:04.483Z nl=2 -->
 
 Fault locating methods for the communicator initialization phase, covering common scenarios such as environment variable configuration errors, rank table file loading failures, cluster information negotiation failures, and cluster information verification failures.
 

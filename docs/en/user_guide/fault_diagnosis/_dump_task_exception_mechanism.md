@@ -1,6 +1,6 @@
 # Task Exception Mechanism
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:19.319Z pushedAt=2026-11-11T02:47:20.807Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:18.113Z pushedAt=2026-12-21T09:34:03.388Z nl=2 -->
 
 Troubleshooting methods for the task exception mechanism, including common scenarios such as notify_wait timeout and SDMA_ERROR.
 

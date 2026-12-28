@@ -1,6 +1,6 @@
 # HcclRecv
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:44:08.378Z pushedAt=2026-11-16T06:28:10.082Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:52:29.076Z pushedAt=2026-12-23T13:41:35.800Z nl=2 -->
 
 ## Applicable Products
 
@@ -41,7 +41,7 @@ HcclResult HcclRecv(void* recvBuf, uint64_t count, HcclDataType dataType, uint32
 | --- | --- | --- |
 | recvBuf | Output | Address of the buffer to receive data. |
 | count | Input | Number of data elements to receive. |
-| dataType | Input | Type of the data to receive, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types).|
+| dataType | Input | Type of the data to receive, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types).|
 | srcRank | Input | Rank ID of the data sender in the communicator. |
 | comm | Input | Communicator where the collective communication operation is performed. |
 | stream | Input | Stream used by the current rank. |
@@ -63,9 +63,9 @@ HcclResult HcclRecv(void* recvBuf, uint64_t count, HcclDataType dataType, uint32
 
 ## Return Values
 
-[HcclResult](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
+[HcclResult](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
 
-| Return Value | Description |
+| Return Values | Description |
 | --- | --- |
 | HCCL_SUCCESS | The API call succeeds. |
 | HCCL_E_PTR | An input pointer parameter is null, for example, comm or recvBuf is nullptr. |
@@ -85,9 +85,8 @@ The HcclSend and HcclRecv APIs use a synchronous call approach. They work in pai
 - All communication operators in multiple communicators must be dispatched serially on each device. Out-of-order dispatch, multi-thread concurrent dispatch, and thread reentrancy are not supported.
 - On the same device, the dispatch threads of all communication operators in the same communicator must use the same context.
 <!-- npu="950" id14 -->
-- For Ascend 950PR&950DT products, self receive is not supported. `HCCL_E_NOT_SUPPORT` is returned when `srcRank` equals the current rank.
+- For Ascend 950PR&950DT products, self-loop receive is not supported. If `srcRank` equals the current rank, `HCCL_E_NOT_SUPPORT` is returned.
 <!-- end id14 -->
-
 
 ## Example
 
@@ -102,32 +101,32 @@ uint32_t rankSize = 8;
 HcclComm hcclComm;
 HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
 
-// Create a task stream.
+// Create a task flow.
 aclrtStream stream;
 aclrtCreateStream(&stream);
 
-// Perform Send/Recv operations. Devices 0/2/4/6 send data, and devices 1/3/5/7 receive data.
-// HcclSend and HcclRecv are synchronous APIs and must be used in pairs.
+// Perform the Send/Recv operation. Devices 0/2/4/6 send data, and devices 1/3/5/7 receive data.
+// The HcclSend and HcclRecv APIs use synchronous calls and must be used in pairs.
 if (deviceId % 2 == 0) {
-    // Allocate device memory for storing input data.
+    // Allocate device memory to store the input data.
     aclrtMalloc(&sendBuf, mallocSize, ACL_MEM_MALLOC_HUGE_ONLY);
     // Initialize the input data.
     aclrtMemcpy(sendBuf, mallocSize, hostBuf, mallocSize, ACL_MEMCPY_HOST_TO_DEVICE);
     // Perform the Send operation.
     HcclSend(sendBuf, count, HCCL_DATA_TYPE_FP32, deviceId + 1, hcclComm, stream);
 } else {
-    // Allocate device memory for receiving data.
+    // Allocate device memory to receive data.
     aclrtMalloc(&recvBuf, mallocSize, ACL_MEM_MALLOC_HUGE_ONLY);
     // Perform the Recv operation.
     HcclRecv(recvBuf, count, HCCL_DATA_TYPE_FP32, deviceId - 1, hcclComm, stream);
 }
 
-// Block and wait until the collective communication tasks in the task stream complete.
+// Block and wait until the collective communication tasks in the task flow are complete.
 aclrtSynchronizeStream(stream);
 
 // Release resources.
-aclrtFree(sendBuf);          // Free the device memory.
-aclrtFree(recvBuf);          // Free the device memory.
-aclrtDestroyStream(stream);  // Destroy the stream.
+aclrtFree(sendBuf);          // Free device memory.
+aclrtFree(recvBuf);          // Free device memory.
+aclrtDestroyStream(stream);  // Destroy the task flow.
 HcclCommDestroy(hcclComm);   // Destroy the communicator.
 ```

@@ -1,6 +1,6 @@
 # HCCL_OP_EXPANSION_MODE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:05.500Z pushedAt=2026-11-16T06:28:10.188Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:57:49.111Z pushedAt=2026-12-23T13:41:35.902Z nl=2 -->
 
 ## Function
 
@@ -16,27 +16,27 @@ Configures the expansion mode of communication operators.
     **Note**
 
     - `AI_CPU` will be deprecated in a later version. Use `AICPU_TS` instead. In the current version, AICPU_TS is functionally identical to AI_CPU.
-    - In graph mode (Ascend IR) or graph capture (aclgraph) scenarios, when the communication algorithm uses AI CPU mode, the number of concurrent graphs on a single device must not exceed the AI CPU limit reserved by the system for collective communication (the default limit is 6, but the actual available amount may be reduced due to other service occupancy). Otherwise, communication may be blocked because the AI CPU cores are fully occupied.
+    - In graph mode (Ascend IR) or graph capture (aclgraph) scenarios, when the communication algorithm adopts the AI CPU mode, if the number of concurrent graphs on a single device exceeds the AI CPU upper limit reserved by the system for collective communication (the upper limit defaults to 6, but the actual available amount may decrease due to occupation by other services): when AI CPU sequential dispatch is enabled ([HCCL_AICPU_ORDER_LAUNCH_ENABLE](HCCL_AICPU_ORDER_LAUNCH_ENABLE.md) is enabled by default) and the core control query API is available with a valid value, later triggered graphs queue and wait for the preceding communication operators to finish execution, manifested as communication performance degradation. When sequential dispatch is disabled, or when core control automatically degrades because the API is unavailable or the value is abnormal, communication may still be blocked because the AI CPU cores are fully occupied. In addition, if the AI CPU cores are occupied by other non-HCCL services (such as Tiling operators) for a long time, causing insufficient available cores for HCCL, long communication waits may also occur. When degradation occurs, a one-time WARNING log is printed (with the keyword `core control symbols are nullptr` or `invalid cpu cnt`), which can be used to check whether core control takes effect.
 
   - **AICPU_TS (default)**: Communication operators are expanded on the AI CPU and scheduled using the STARS scheduler.
 
-    This config supports Broadcast, Reduce, AllReduce, Scatter, ReduceScatter, ReduceScatterV, AllGather, AllGatherV, AlltoAll, AlltoAllV, AlltoAllVC, Send, Recv, and BatchSendRecv operators.
+    This config supports the Broadcast, Reduce, AllReduce, Scatter, ReduceScatter, ReduceScatterV, AllGather, AllGatherV, AlltoAll, AlltoAllV, AlltoAllVC, Send, Recv, and BatchSendRecv operators. The Barrier operator supports this config in single-operator mode.
 
     **Note**
 
-    In graph mode (Ascend IR) or graph capture (aclgraph) use cases, when the communication algorithm uses AI CPU mode, the number of concurrent graphs on a single device must not exceed the AI CPU limit reserved by the system for collective communication (the default limit is 6, but the actual available amount may be reduced due to occupancy by other services). Otherwise, communication may be blocked because the AI CPU cores are fully occupied.
+    In graph mode (Ascend IR) or graph capture (aclgraph) use cases, when the communication algorithm adopts the AI CPU mode, if the number of concurrent graphs on a single device exceeds the AI CPU upper limit reserved by the system for collective communication (the upper limit defaults to 6, but the actual available amount may decrease due to occupation by other services): when AI CPU ordered launch is enabled ([HCCL_AICPU_ORDER_LAUNCH_ENABLE](HCCL_AICPU_ORDER_LAUNCH_ENABLE.md) is enabled by default) and the core control query API is available with a valid value, later triggered graphs queue and wait for the preceding communication operators to finish execution, manifested as communication performance degradation. When ordered launch is disabled, or when core occupation control automatically degrades because the API is unavailable or the value is abnormal, communication may still be blocked because the AI CPU cores are fully occupied. In addition, if the AI CPU cores are occupied by other non-HCCL services (such as tiling operators) for a long time, causing insufficient available cores for HCCL, long communication waits may also occur. When degradation occurs, a one-time WARNING log is printed (with the keyword `core control symbols are nullptr` or `invalid cpu cnt`), which can be used to check whether core occupation control takes effect.
 
   - **AICPU_CacheDisable**: Disables AI CPU cache for HCCL operators.
 
-    **WARNING**: The `AICPU_CacheDisable` configuration item is marked as deprecated in CANN 9.3.0 and will be removed in versions released after March 30, 2028. Use `HCOMM_AICPU_TASK_CACHE_ENABLE=0` to disable the cache instead.
+    **Warning**: `AICPU_CacheDisable` is marked as deprecated in CANN 9.3.0 and will be removed in versions released after March 30, 2028. Only when the device supports an independent cache switch and HCOMM is 9.3.0 official version or later and supports this config, can `HCCL_OP_EXPANSION_MODE=AICPU_TS` and `HCCL_AICPU_TASK_CACHE_ENABLE=0` be used instead to keep AI CPU expansion and disable caching.
 
     AI CPU cache means that when the same communication operator is executed for the second time, HCCL reuses the result of its first execution, thereby saving expansion overhead. Enabling AI CPU cache incurs certain device memory overhead. Therefore, when the communication data volume changes frequently, we recommend disabling caching to reduce device memory overhead.
 
-    **Differences and priority between `AICPU_CacheDisable` and `HCOMM_AICPU_TASK_CACHE_ENABLE`**: `AICPU_CacheDisable` is a config of this environment variable. It selects the AI CPU expansion mode and disables caching. The independent environment variable [HCOMM_AICPU_TASK_CACHE_ENABLE](HCOMM_AICPU_TASK_CACHE_ENABLE.md) only controls the cache switch and does not change the operator expansion mode.
+    **Differences and priority between `AICPU_CacheDisable` and `HCCL_AICPU_TASK_CACHE_ENABLE`**: `AICPU_CacheDisable` is a configuration item of this environment variable. It selects the AI CPU expansion mode and disables caching. The independent environment variable [HCCL_AICPU_TASK_CACHE_ENABLE](HCCL_AICPU_TASK_CACHE_ENABLE.md) only controls the cache switch and does not change the operator expansion mode.
 
-    When a valid value of `HCOMM_AICPU_TASK_CACHE_ENABLE` is explicitly configured, its value takes priority over the cache switch result derived from this environment variable. When it is not configured, the result of this environment variable is used. In the following table, `1` can be written as `true`, and `0` can be written as `false`:
+    When a valid value of `HCCL_AICPU_TASK_CACHE_ENABLE` is explicitly configured, its value takes priority over the cache switch result derived from this environment variable. When it is not configured, the result of this environment variable is used. In the following table, `1` can be written as `true`, and `0` can be written as `false`:
 
-    | `HCCL_OP_EXPANSION_MODE` | `HCOMM_AICPU_TASK_CACHE_ENABLE` | Cache Switch |
+    | `HCCL_OP_EXPANSION_MODE` | `HCCL_AICPU_TASK_CACHE_ENABLE` | Cache Switch |
     | --- | --- | --- |
     | `AICPU_TS` | Not set | Enabled |
     | `AICPU_TS` | `1` | Enabled |
@@ -58,7 +58,7 @@ Configures the expansion mode of communication operators.
 
     In this mode, when the CCU communicates with multiple remote ends, CcuBuffer serves as a relay to save memory read/write bandwidth. CcuBuffer features a small size but high speed.
 
-    This mode does not support inplace use cases.
+    In this mode, only the Broadcast, Reduce, and AllReduce operators support in-place use cases.
 
     When CCU resources are insufficient, the HCCL operator first attempts to fall back from CCU_MS mode to CCU_SCHED mode for dispatch. If CCU_SCHED mode still cannot meet the running conditions, it falls back to the AI CPU expansion mode for dispatch.
 
@@ -71,9 +71,9 @@ Configures the expansion mode of communication operators.
 
     This config uses the CCU as a scheduler to dispatch UB WQE tasks to the UB engine. CcuBuffer is not used, and data is transferred directly between two ranks from on-chip memory to on-chip memory.
 
-    This mode does not support inplace use cases.
+    In this mode, only the Broadcast, Reduce, and AllReduce operators support in-place use cases.
 
-    This config supports the Broadcast, AllGather, ReduceScatter, AllReduce, Reduce, Scatter, AlltoAll, AlltoAllV, AlltoAllVC, AllGatherV, and ReduceScatterV operators. For the AllReduce, ReduceScatter, and Reduce operators, only int16, int32, float16, float32, and bfp16 are supported; when the communication algorithm is NHR, int8 is additionally supported, and using the int8 data type in non-NHR scenarios may fall back to the AI CPU mode. For the ReduceScatterV operator, only int16, int32, float16, float32, and bfp16 are supported. For the data types supported by other communication operators, see the corresponding collective communication API reference.
+    This configuration item supports the Broadcast, AllGather, ReduceScatter, AllReduce, Reduce, Scatter, AlltoAll, AlltoAllV, AlltoAllVC, AllGatherV, and ReduceScatterV operators. For the AllReduce, ReduceScatter, and Reduce operators, the supported data types are only int16, int32, float16, float32, and bfp16. When the communication algorithm is NHR, int8 is additionally supported. In non-NHR scenarios, using the int8 data type may fall back to the AI CPU mode. For the ReduceScatterV operator, the supported data types are only int16, int32, float16, float32, and bfp16. For the data types supported by other communication operators, see the corresponding collective communication API reference.
 
     In single-device communication use cases, when the data volume exceeds a certain threshold, the HCCL AllReduce, ReduceScatter, and Reduce operators automatically fall back to the AI CPU expansion mode for dispatch to avoid performance degradation. This threshold is not fixed and is adjusted based on factors such as the operator running mode and network scale.
 
@@ -81,10 +81,10 @@ Configures the expansion mode of communication operators.
 
     When AlltoAllV is executed using the CCU scheduling algorithm, if the capacity of the existing CCU instance in the communicator cannot meet its resource requirements, HCCL automatically applies for an extra CCU instance when the remaining device resources suffice, and uses this instance to execute the operator. No additional configuration is required.
 
-    - Each communication domain creates at most one extra CCU instance. The original instance and the extra instance each carry the complete operator resource requirements, and their capacities are not combined.
+    - Each communicator creates at most one extra CCU instance. The original instance and the extra instance each carry the complete operator resource requirements, and their capacities are not combined.
     - When a subsequent HCCL operator applies for CCU resources in the same communicator, it preferentially reuses the existing extra instance. If the extra instance capacity is insufficient, no further expansion is performed, and the capacity of the original instance is no longer checked. Instead, the operator falls back according to the existing process.
     - Resource application is supported in both the single-operator process and graph mode. Graph replay does not repeatedly create extra instances.
-    - The extra instances are managed by HCCL. They are released through a callback when the communicator is destroyed by calling [HcclCommDestroy](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/HcclCommDestroy.md). The service does not need to release them.
+    - The additional instances are managed by HCCL. They are released through a callback when the communicator is destroyed by calling [HcclCommDestroy](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/HcclCommDestroy.md). The service does not need to release them.
     - Capacity expansion requires the matching HCOMM library. If extra instances need to be created but HCOMM does not support the required destruction callback capability, no extra instances are created and the fallback process is used.
 
     When HCCL operators cannot obtain the required CCU resources, they automatically fall back to the AI CPU expansion mode for dispatch.

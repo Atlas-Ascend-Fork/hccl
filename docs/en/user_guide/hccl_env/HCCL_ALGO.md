@@ -1,15 +1,15 @@
 # HCCL_ALGO
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:06.335Z pushedAt=2026-11-16T06:28:10.135Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:02.077Z pushedAt=2026-12-23T13:41:35.850Z nl=2 -->
 
 ## Function
 
 Configures the inter-server communication algorithm and inter-SuperPoD communication algorithm for collective communication. It supports two configurations: globally configuring the algorithm type and configuring the algorithm type by operator.
 
-> [!NOTE]
+> [!NOTE] Note
 >
-> - HCCL selects an algorithm adaptively. By default, it selects a proper algorithm based on product form, data volume, and number of servers. Generally, you do not need to specify it manually. If you specify an inter-server or inter-SuperPoD communication algorithm through this environment variable, adaptive algorithm selection no longer takes effect.
-> - For certain communication operators, when a specific type of AI processor is used and the data volume is small, HCCL selects a communication algorithm adaptively, which is not controlled by this environment variable.
+> - HCCL provides adaptive algorithm selection. By default, it selects a suitable algorithm based on the product form, data volume, and number of servers. In most cases, you do not need to specify an algorithm manually. If you use this environment variable to specify the inter-server or inter-supernode communication algorithm, adaptive algorithm selection no longer takes effect.
+> - For some communication operators, when a specific type of AI processor is used and the data volume is small, HCCL selects the communication algorithm adaptively. This environment variable does not control the selection in this case.
 
 <!-- npu="950" id2 -->
 ## Configuration Description (Ascend 950PR&950DT Products)
@@ -45,17 +45,17 @@ export HCCL_ALGO="<ExecutorType>{level0=<algoType>,level1=<algoType>};not(<Execu
       - MeshTwoShot (meshtwoshot): a TwoShot mesh algorithm. It splits AllReduce into two steps: ReduceScatter + AllGather (first split into N slices for distribution and reduction, then full collection). The communication volume is about 2/N of OneShot. It is suitable for use cases with a large communication data volume, and is applicable to AllReduce, Reduce, and Broadcast operators.
       - MeshConcur (meshconcur): a CLOS-axis detour algorithm. It combines the level0 direct mesh links and the level1 CLOS uplinks, splits each peer's traffic according to the bandwidth ratio between the two sides, and routes part of the data "upward" as a detour. The algorithm uses both full-mesh and CLOS links.
       - MeshConcurrent (meshconcurrent): a mesh/CLOS dual-path concurrency algorithm. Within the same group of ranks, it jointly uses mesh direct links and CLOS links, divides each peer's send and receive data into two parts according to a preset bandwidth ratio, and processes them concurrently. It is applicable to AllToAll/AlltoAllV operators.
-      - MeshChunk (meshchunk): a chunk-enabled mesh algorithm. It splits data into multiple chunks (N-1 chunks and (N-1) steps under ReduceScatter) and exchanges them with peers step by step, fusing send/receive with reduction. It is applicable to ReduceScatter over full-mesh direct links.
+      - MeshChunk (meshchunk): a chunk-based mesh algorithm. It splits data into multiple chunks (N-1 chunks and (N-1) steps for ReduceScatter) and exchanges them with the peer step by step. Send/receive and reduction are fused. It applies to ReduceScatter and ReduceScatterV over full-mesh direct connection. For ReduceScatterV, the receive data volume of every rank must be greater than 0.
       - MeshChunkTwoShot (meshchunktwoshot): a TwoShot variant of the MeshChunk algorithm. AllReduce follows a two-step ReduceScatter + AllGather flow, with mesh chunk used in the ReduceScatter stage.
+      - MeshChunkConcur (meshchunkconcur): a concurrent algorithm that combines chunk rotation and CLOS-axis detour. Based on the step-by-step chunk exchange of MeshChunk, it merges the level-0 direct mesh link and the level-1 CLOS uplink, and splits the data of each chunk by comparing the bandwidth on both sides. Send/receive and reduction are fused for DMA transfers, which eliminates the serial local reduction after communication. It applies to ReduceScatter with a large data volume in a two-level topology (server/pod/PC16).
       - MeshSingleChannel (meshsinglechannel): a single-channel mesh algorithm. It uses the same algorithm as the default mesh, but establishes only one channel per pair of ranks and does not split data across multiple channels. It is suitable for AllToAll operators that need to reduce channel/stream synchronization overhead or are constrained by link resources.
-      - Pairwise (pairwise): a pairwise communication algorithm. In a multi-node, multi-device use case, each node (with multiple devices) acts as a group. In each round, a target group is paired according to a symmetric pairing matrix to avoid one-to-many network traffic. Each device on the local node establishes channels and concurrently sends/receives data with the peers in the target group on a pairwise basis. This algorithm is currently supported only by AllToAll/AlltoAllV/AlltoAllVC (AICPU). Requirements: level0 must be MESH_1D, 8 devices per node, symmetric level0, the top layer has only one network instance covering all ranks (fully connected at the top layer), and rankSize > 64 and a multiple of 16. For AlltoAllV/AlltoAllVC, rankSize must also be ≤ 128; otherwise, the Mesh algorithm is used as a fallback.
+      - Pairwise (pairwise): a pairwise communication algorithm. In a multi-server multi-device use case, each server (single server with multiple devices) acts as a group. In each round, a target group is matched according to a symmetric pairing matrix to avoid one-to-many communication over the network. Each device on the local server establishes a channel with the peer of the target group pair by pair and performs concurrent send and receive operations. Currently, only AllToAll/AllToAllV/AllToAllVC (AICPU) support this algorithm. The requirements are: level0 is MESH_1D, a single server has 8 devices, level0 is symmetric, the highest level has only one network instance and covers all ranks (fully connected at the highest level), and rankSize > 64 and is a multiple of 16. For AllToAllV/AllToAllVC, rankSize ≤ 128 is also required. If the range is exceeded, the algorithm automatically falls back to the mesh algorithm.
       - MeshMultiLink (meshmultilink): a multi-link mesh algorithm for topologies where each pair of ranks has multiple links. Links are partitioned based on the local die, and data is split and sent concurrently over the links of the two dies according to the number of ports contained in each link. It is applicable to AllToAll/AllToAllV operators whose ports are distributed across two dies.
       - NHRMultiLink (nhrmultilink): a multi-link NHR algorithm. Each link may contain multiple physical ports, and in each step the data to exchange is sliced across links according to the port count and sent concurrently. It is applicable to topologies where each pair of ranks has multiple links.
       - MeshMultiJetty (meshmultijetty): a multi-jetty mesh algorithm. It establishes multiple channels for each peer (one jetty per channel), slices data by jetty, and aggregates and sends it concurrently over multiple ports. It can be used for AllToAll/AlltoAllV operators where each pair of ranks has multiple physical ports.
       - NHRMultiJetty (nhrmultijetty): a multi-Jetty NHR algorithm. It establishes multiple channels per peer (one jetty per channel), slices data by jetty, and aggregates and sends it concurrently over multiple ports. It is suitable for NHR communication where each pair of ranks has multiple physical ports.
       - NHRAicpuReduce (nhraicpureduce): an NHR algorithm variant that first collects data through NHR-style log2(N)-step halving exchanges, then uses AICPU scalar reduction to ensure correctness. It is applicable to data types not supported by standard NHR/mesh templates (e.g., INT64/UINT64/FP64 and PROD reduction).
-      - HDAicpuReduce (hdaicpureduce): an HD recursive halving algorithm for ReduceScatter (AICPU engine). It performs log2(N) steps of XOR-paired exchanges, with in-step reduction completed on the DMA transfer. It requires the number of ranks in the communicator to be a power of 2, and is considered in algorithm selection only when explicitly configured (the default selection remains unchanged).
-      - HD (hd): a cross-node (level1) HD recursive halving algorithm (AICPU engine). Level0 intra-node communication uses mesh, while level1 performs log2(N) steps of halving exchanges with reduction. It requires the rank count at this level to be a power of 2, and is considered in algorithm selection only when explicitly configured (the default selection remains unchanged).
+      - RHD (rhd): the Recursive Halving-Doubling algorithm. The number of communication steps is on the logarithmic order. In each step, each pair of peers constructs a large block with contiguous addresses for transfer, which reduces the overhead of task dispatch and completion in large-scale networking. For a scale that is an integer power of 2, exchange is performed in log2(N) steps. For a scale that is not an integer power of 2, exchange is supported through paired representatives and auxiliary exchange. This algorithm participates in routing only when explicitly configured. The default adaptive routing remains unchanged.
 
     - If `level` is not specified, `<algoType>` is matched by algorithm level from low to high by default. For example, {Mesh, NHR} indicates that the mesh algorithm is used at level0 and the NHR algorithm is used at level1.
 
@@ -64,15 +64,13 @@ export HCCL_ALGO="<ExecutorType>{level0=<algoType>,level1=<algoType>};not(<Execu
 Configuration example:
 
 ```bash
-# All operators at all levels prefer the NHR algorithm, using the default algorithm executor Sole.
+# Operators at all levels prefer the NHR algorithm and use the default algorithm executor Sole.
 export HCCL_ALGO="nhr"
 # No operator uses the sole(nhr) algorithm.
 export HCCL_ALGO="not(nhr)"
-# Algorithms execute sequentially. level0 executes the mesh algorithm, and level1 executes the NHR algorithm.
-export HCCL_ALGO="sequence{mesh,nhr}"
-# Algorithms execute sequentially. level0 can execute algorithms other than the NHR algorithm, and level1 executes the NHR algorithm.
+# Algorithms are executed sequentially. Level0 can execute algorithms other than NHR, and level1 executes the NHR algorithm.
 export HCCL_ALGO="sequence{level0=not(nhr),level1=nhr}"
-# The parallel{mesh,nhr} algorithm is not supported (that is, level0 uses mesh, level1 uses NHR, and level0 and level1 execute in parallel). Other options can be selected.
+# The parallel{mesh,nhr} algorithm is not supported (that is, level0 uses mesh, level1 uses NHR, and level0 and level1 are executed in parallel). Other options can be selected.
 export HCCL_ALGO="not(parallel{mesh,nhr})"
 ```
 
@@ -91,6 +89,7 @@ export HCCL_ALGO="<OpType>:<ExecutorType>{level0=<algoType>,level1=<algoType>,..
   - AllToAll (alltoall)
   - AllToAllV (alltoallv)
   - AllToAllVC (alltoallvc)
+  - Barrier (barrier)
   - Broadcast (broadcast)
   - Reduce (reduce)
   - ReduceScatter (reducescatter)
@@ -103,10 +102,14 @@ export HCCL_ALGO="<OpType>:<ExecutorType>{level0=<algoType>,level1=<algoType>,..
 Configuration example:
 
 ```bash
-# The AllReduce operator uses the Sequence executor to execute algorithms sequentially. level0 executes the mesh algorithm, and level1 executes the NHR algorithm.
+# The AllReduce operator uses the Sequence executor to execute algorithms sequentially. Level0 executes the mesh algorithm, and level1 executes the NHR algorithm.
 export HCCL_ALGO="allreduce:sequence{mesh,nhr}"
-# The AllGather operator is prohibited from using the Parallel executor with level0 executing the mesh algorithm and level1 executing the NHR algorithm.
+# The ReduceScatter operator uses the Sequence executor to execute algorithms sequentially. Level0 executes the MeshChunkConcur algorithm, and level1 executes the NHR algorithm.
+export HCCL_ALGO="reducescatter:sequence{level0=meshchunkconcur,level1=nhr}"
+# The AllGather operator is not allowed to use the Parallel executor in which level0 executes the mesh algorithm and level1 executes the NHR algorithm.
 export HCCL_ALGO="allgather:not(parallel{mesh,nhr})"
+# The AllGather operator enables the two-level RHD algorithm (level0: intra-server mesh, level1: inter-server RHD).
+export HCCL_ALGO="allgather:sequence{level0=meshconcur,level1=rhd}"
 ```
 
 ### Configuration Effectiveness Semantics
@@ -214,6 +217,8 @@ export HCCL_ALGO="allreduce=level0:NA;level1:ring/allgather=level0:NA;level1:H-D
 <!-- end id3 -->
 
 ## Constraints
+
+### General Constraints
 
 - If you call the HCCL C API to initialize a communicator with specific configurations and specify a communication algorithm through the `hcclAlgo` parameter of `HcclCommConfig`, the communicator-level configurations take precedence.
 - If the input HCCL_ALGO configuration string is incorrectly formatted, the configuration does not take effect. The system prints a warning message, but the subsequent execution flow is not blocked.

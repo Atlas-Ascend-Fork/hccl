@@ -1,6 +1,6 @@
 # Algorithm Overview
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:21:30.493Z pushedAt=2026-11-10T09:32:32.717Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:15:32.228Z pushedAt=2026-12-21T09:14:49.988Z nl=2 -->
 
 For the same collective communication operator, different communication algorithms are often adopted depending on network topology, communication data volume, hardware resources, and other factors, so as to maximize cluster communication performance. HCCL provides topology algorithms such as Mesh, Ring, Recursive Halving-Doubling (RHD), Pairwise, and Pipeline for intra-server, inter-server, and inter-SuperPoD collective communication.
 

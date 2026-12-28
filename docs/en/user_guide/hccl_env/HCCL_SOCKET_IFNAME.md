@@ -1,6 +1,6 @@
 # HCCL_SOCKET_IFNAME
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:10.711Z pushedAt=2026-11-16T06:28:10.218Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:31.937Z pushedAt=2026-12-23T13:41:35.920Z nl=2 -->
 
 ## Function
 
@@ -34,12 +34,12 @@ You can choose one of the following rules for configuration:
 
 > [!NOTE]
 >
-> - You can configure multiple NICs in HCCL_SOCKET_IFNAME. The first matched NIC is used as the communication NIC.
-> - The [HCCL_IF_IP](HCCL_IF_IP.md) environment variable takes precedence over HCCL_SOCKET_IFNAME.
-> - If neither HCCL_IF_IP nor HCCL_SOCKET_IFNAME is specified, the NIC is selected in the following priority order:
->    NICs other than docker/lo (in ascending lexicographic order of NIC names) \> docker NIC \> lo NIC
+> - Multiple NICs can be configured in HCCL_SOCKET_IFNAME. The first matched NIC is used as the communication NIC.
+> - The environment variable [HCCL_IF_IP](HCCL_IF_IP.md) takes precedence over HCCL_SOCKET_IFNAME.
+> - If neither HCCL_IF_IP nor HCCL_SOCKET_IFNAME is specified, NICs are selected in the following priority order:
+>    NICs other than docker/lo (NIC names in ascending lexicographic order) \> docker NIC \> lo NIC
 >
-> If HCCL_IF_IP or HCCL_SOCKET_IFNAME is not configured, the system automatically selects a NIC based on the priority. If the NIC selected on the current node cannot communicate with the NIC selected on the root node, HCCL link establishment fails.
+> If HCCL_IF_IP or HCCL_SOCKET_IFNAME is not configured, the system selects a NIC automatically based on the priority. If the NIC selected on the current node cannot reach the NIC selected on the root node, HCCL link establishment fails.
 
 ## Configuration Example
 

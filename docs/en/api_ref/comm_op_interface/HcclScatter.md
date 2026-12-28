@@ -1,6 +1,6 @@
 # HcclScatter
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:44:42.970Z pushedAt=2026-11-16T06:28:10.098Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:53:08.828Z pushedAt=2026-12-23T13:41:35.813Z nl=2 -->
 
 ## Applicable Products
 
@@ -42,7 +42,7 @@ HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDat
 | sendBuf | Input | Source data buffer address. |
 | recvBuf | Output | Destination data buffer address, to which the collective communication result is output. |
 | recvCount | Input | Number of data elements in recvBuf that participate in the scatter operation. For example, if only one int32 data element participates, recvCount=1. |
-| dataType | Input | Data type of the Scatter operation, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types).|
+| dataType | Input | Data type of the Scatter operation, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [Supported Data Types](#supported-data-types).|
 | root | Input | Rank ID that acts as the scatter root. |
 | comm | Input | Communicator where the collective communication operation is performed. |
 | stream | Input | Stream used by the current rank. |
@@ -64,9 +64,9 @@ HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDat
 
 ## Return Values
 
-[HcclResult](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
+[HcclResult](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
 
-| Return Value | Description |
+| Return Values | Description |
 | --- | --- |
 | HCCL_SUCCESS | The API call succeeds. |
 | HCCL_E_PTR | An input pointer parameter is null, for example, comm and recvBuf are nullptr (sendBuf of the root node cannot be nullptr either). |
@@ -85,6 +85,16 @@ HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDat
 - All communication operators in multiple communicators must be dispatched serially on each device. Out-of-order dispatch, multi-thread concurrent dispatch, and thread reentrancy are not supported.
 - On the same device, the dispatch threads of all communication operators in the same communicator must use the same context.
 
+<!-- npu="950" id14 -->
+### Symmetric Memory (Zero-Copy)
+
+For Ascend 950PR&950DT products, Scatter supports the symmetric memory (zero-copy) path: The root directly writes to the peer recvBuf, and non-root ranks avoid local copies.
+
+- The recvBuf of all ranks must be registered with a symmetric window.
+- Cross-device writes only land in the peer recvBuf and do not corrupt the input.
+- Enabled when the level-0 topology is MESH_1D (both single-level SoleMesh and multi-level NHR combinations are supported; direct write or relay is dispatched by the algorithm template per layer). It automatically falls back to the original CCL relay path for non-PCIe (including hybrid) networking, single-operator (OPBASE) + AICPU engine, unregistered symmetric windows, or probe failures.
+<!-- end id14 -->
+
 ## Example
 
 ```c
@@ -97,7 +107,7 @@ size_t recvSize = recvCount * sizeof(float);
 
 // Allocate device memory to receive the Scatter result.
 ACLCHECK(aclrtMalloc(&recvBuf, recvSize, ACL_MEM_MALLOC_HUGE_ONLY));
-// On the root node, allocate device memory to store the data to be sent.
+// On the root node, allocate device memory to store the send data.
 if (device == rootRank) {
     ACLCHECK(aclrtMalloc(&sendBuf, sendSize, ACL_MEM_MALLOC_HUGE_ONLY));
 }
@@ -107,18 +117,18 @@ uint32_t rankSize = 8;
 HcclComm hcclComm;
 HcclCommInitRootInfo(rankSize, &rootInfo, device, &hcclComm);
 
-// Create a task stream.
+// Create a task flow.
 aclrtStream stream;
 aclrtCreateStream(&stream);
 
-// Perform Scatter to evenly split the root node data in the communicator and distribute it to other ranks.
+// Execute Scatter to evenly distribute and scatter the data of the root node within the communicator to other ranks.
 HcclScatter(sendBuf, recvBuf, recvCount, HCCL_DATA_TYPE_FP32, rootRank, hcclComm, stream);
-// Block and wait for the collective communication task in the task stream to complete.
+// Block and wait until the collective communication tasks in the task flow complete.
 aclrtSynchronizeStream(stream);
 
 // Release resources.
-aclrtFree(sendBuf);          // Free the device memory.
-aclrtFree(recvBuf);          // Free the device memory.
-aclrtDestroyStream(stream);  // Destroy the task stream.
+aclrtFree(sendBuf);          // Free device memory.
+aclrtFree(recvBuf);          // Free device memory.
+aclrtDestroyStream(stream);  // Destroy the task flow.
 HcclCommDestroy(hcclComm);   // Destroy the communicator.
 ```

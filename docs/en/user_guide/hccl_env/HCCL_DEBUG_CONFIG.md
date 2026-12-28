@@ -1,6 +1,6 @@
 # HCCL_DEBUG_CONFIG
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:15.372Z pushedAt=2026-11-16T06:28:10.141Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:02.196Z pushedAt=2026-12-23T13:41:35.853Z nl=2 -->
 
 ## Function
 
@@ -11,18 +11,18 @@ You can set this environment variable in the following two ways:
 - Forward configuration: Configure one or more modules, separated by commas. TASK (or task), ALG (or alg), and RESOURCE (or resource) are case-insensitive.
 
     ```bash
-    # Record the running information of the task module in the running log.
+    # The runtime information of the task module is recorded in the runtime log.
     export HCCL_DEBUG_CONFIG="TASK" 
-    # Record the running information of the alg, task, and resource modules in the running log.
+    # The runtime information of the alg, task, and resource modules is recorded in the runtime log.
     export HCCL_DEBUG_CONFIG="alg,task,resource" 
     ```
 
 - Backward configuration: Add `^` before the first module name, indicating that the detailed running information of all other modules except the configured submodules is recorded in the run log.
 
     ```bash
-    # Record the running information of all modules except the task module in the running log (that is, record the running information of the alg and resource modules).
+    # The runtime information of all modules other than the task module is recorded in the runtime log (this indicates that the runtime information of the alg and resource modules is recorded).
     export HCCL_DEBUG_CONFIG="^task"
-    # Record the running information of all modules except the task and alg modules in the running log (that is, record the running information of the resource module).
+    # The runtime information of all modules other than the task and alg modules is recorded in the runtime log (this indicates that the runtime information of the resource module is recorded).
     export HCCL_DEBUG_CONFIG="^task,alg"
     ```
 

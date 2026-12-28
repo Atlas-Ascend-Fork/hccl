@@ -1,6 +1,6 @@
 # Configuring Resource Information via Environment Variables
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:20:10.563Z pushedAt=2026-11-09T06:26:42.590Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:13:23.965Z pushedAt=2026-12-21T08:48:55.098Z nl=2 -->
 
 In addition to configuring resource information through a rank table file, developers can also configure resource information using the combination of environment variables described in this section.
 

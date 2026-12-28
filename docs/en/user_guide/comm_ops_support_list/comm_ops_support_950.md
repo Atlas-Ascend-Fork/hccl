@@ -119,7 +119,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td><p>Graph Mode (Ascend IR)</p>
@@ -132,7 +132,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td><p>Graph Capture Mode (ACL graph)</p>
@@ -145,7 +145,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td rowspan="3"><p>Reduce</p>
@@ -324,7 +324,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td><p>Graph Mode (Ascend IR)</p>
@@ -337,7 +337,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td><p>Graph Capture Mode (ACL graph)</p>
@@ -350,7 +350,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 </tr>
 <tr><td rowspan="3"><p>AlltoAll</p>
@@ -630,7 +630,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -643,7 +643,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -656,7 +656,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -671,7 +671,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -684,7 +684,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -697,7 +697,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -753,7 +753,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -766,7 +766,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -779,7 +779,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -794,7 +794,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -807,7 +807,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -820,7 +820,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -835,7 +835,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -861,7 +861,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -876,7 +876,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -889,7 +889,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -902,7 +902,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -958,7 +958,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -971,7 +971,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -984,7 +984,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -999,7 +999,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1012,7 +1012,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1025,7 +1025,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1040,7 +1040,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1053,7 +1053,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1066,7 +1066,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1081,7 +1081,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1094,7 +1094,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1107,7 +1107,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1122,7 +1122,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1135,7 +1135,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1148,7 +1148,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1906,7 +1906,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1919,7 +1919,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1932,7 +1932,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1947,7 +1947,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1960,7 +1960,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -1973,7 +1973,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2029,7 +2029,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2042,7 +2042,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2055,7 +2055,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2070,7 +2070,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2083,7 +2083,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2096,7 +2096,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2111,7 +2111,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2137,7 +2137,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2152,7 +2152,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2165,7 +2165,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2178,7 +2178,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2234,7 +2234,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2247,7 +2247,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2260,7 +2260,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2275,7 +2275,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2288,7 +2288,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>
@@ -2301,7 +2301,7 @@ This section provides the communication operator support status for the Ascend 9
 </td>
 <td><p>√</p>
 </td>
-<td><p>×</p>
+<td><p>√</p>
 </td>
 <td><p>×</p>
 </td>

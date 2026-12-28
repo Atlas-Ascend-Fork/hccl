@@ -1,6 +1,6 @@
 # Cluster Information Configuration
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:20:57.096Z pushedAt=2026-11-10T08:58:00.490Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:14:29.530Z pushedAt=2026-12-21T09:11:20.990Z nl=2 -->
 
 - [Introduction](intro.md)
 <!-- npu="950" id1 -->

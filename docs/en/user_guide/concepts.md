@@ -1,6 +1,6 @@
 # Related Concepts
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:29:22.496Z pushedAt=2026-11-12T08:45:49.060Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:24:24.479Z pushedAt=2026-12-23T01:56:15.597Z nl=2 -->
 
 Before using this document, it is recommended that readers familiarize themselves with HCCL-related concepts.
 
@@ -15,7 +15,7 @@ The preceding figure involves the following basic concepts:
 - **AI server**: Also known as a compute node, it is a collective term for a server form factor typically consisting of 8-card or 16-card Ascend NPU devices.
 - **AI cluster**: A system in which multiple AI servers are interconnected through switching devices for distributed training or inference.
 
-    If AI servers are connected through Lingqu Bus switching devices, the resulting network is referred to as **super-node networking**.
+    If AI servers are connected through UnifiedBus switching devices, the resulting network is referred to as **SuperPoD networking**.
 
 - **Communication member**: Commonly referred to as a rank, which is the smallest logical entity participating in communication. Each rank is assigned a unique identifier.
 - **Communicator**: A grouping of communication members that defines the communication scope. A computing task can create multiple communicators, and a communication member can join multiple communicators.
@@ -26,7 +26,7 @@ The preceding figure involves the following basic concepts:
 
 | Name | Description |
 | --- | --- |
-| NPU | Neural Network Processing Unit.<br>Adopts a "data-driven parallel computing" architecture, excels at processing massive amounts of video and image multimedia service data, and is specifically designed to handle large-scale computing tasks in AI apps. |
+| NPU | Neural Network Processing Unit.<br>Adopts a "data-driven parallel computing" architecture, excels at processing massive amounts of video and image multimedia service data, and is specifically designed to handle large-scale computing tasks in AI applications. |
 | HCCL | Huawei Collective Communication Library.<br>Provides data parallelism and model parallelism collective communication solutions for single-node multi-card and multi-node multi-card scenarios. |
 | HCOMM | Huawei Communication, the basic communication library from Huawei. |
 | HCCS | Huawei Cache Coherence System.<br>Used for high-speed interconnection between CPUs and NPUs. |
@@ -37,7 +37,7 @@ The preceding figure involves the following basic concepts:
 | QP | Queue Pair.<br>QP is the core communication unit of Remote Direct Memory Access (RDMA) technology, consisting of a Send Queue (SQ) and a Receive Queue (RQ), used to manage data transfer tasks. |
 | SDMA | System Direct Memory Access, abbreviated as DMA, allows peripheral devices to directly access system memory without CPU intervention. |
 | RDMA | Remote Direct Memory Access, a technology that enables direct data transfer from the memory of one machine to another without involving the operating systems of either machine, generally referring to a memory access method that can cross networks. |
-| RoCE | RDMA over Converged Ethernet, an RDMA technology carried over converged Ethernet, i.e., an RDMA communication method over Ethernet. |
+| RoCE | RDMA over Converged Ethernet, an RDMA technology carried over converged Ethernet, i.e., an RDMA communication method across Ethernet. |
 | AIV | Vector Core in the AI Core. |
 | TS | Task Scheduler. |
 | CCU | Collective Communication Unit, a collective communication acceleration unit. |

@@ -1,13 +1,13 @@
 # SDMA ERROR (EI0012)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:27.268Z pushedAt=2026-11-11T09:36:57.896Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:08.820Z pushedAt=2026-12-22T09:17:20.726Z nl=2 -->
 
 ## Symptoms
 
 The console log contains the error code EI0012 with the keyword "Execution_Error_SDMA", as shown below:
 
 ```text
-[PID: 3480365] 2025-12-24-14:10:31.094.189 Execution_Error_SDMA(EI0012): SDMA memory copy task exception occurred. Remote rank: [4800]. Base information: [streamID:[351], taskID[5], taskType[Memcpy], tag[], AlgType(level 0-1-2):[null-null-null].]. Task information: [src:[0x12c180000000], dst:[0x12c041800000], size:[0x80], notify id:[0xffffffffffffffff], link type:[HCCS], remote rank:[0]]. Communicator information: [group:[], user define information[], rankSize[0], rankId[0]].
+[PID: 3480365] 2025-12-24-14:10:31.094.189 Execution_Error_SDMA(EI0012): A data transmission (SDMA) exception occurred during the execution of the communication operator. Remote rank: [4800]. Base information: [streamID:[351], taskID[5], taskType[Memcpy], tag[], AlgType(level 0-1-2):[null-null-null].]. Task information: [src:[0x12c180000000], dst:[0x12c041800000], size:[0x80], notify id:[0xffffffffffffffff], link type:[HCCS], remote rank:[0]]. Communicator information: [group:[], user define information[], rankSize[0], rankId[0]].
 ```
 
 In addition, the CANN log contains the keyword "**fftsplus sdma error**", as shown below:
@@ -35,6 +35,6 @@ Common root causes include the following scenarios:
     ```
 
   <!-- npu="A3" id2 -->
-- On Atlas A3 products, a network link failure can also cause an SDMA ERROR. In this case, check the link state between the two ends.
+- On Atlas A3 products, a network link failure can also cause an SDMA ERROR. In this case, check the link status between the two ends.
   <!-- end id2 -->
 - When an HCCL communication operator is called, the actual allocated memory size of the passed input or output address is smaller than the passed data volume Count.

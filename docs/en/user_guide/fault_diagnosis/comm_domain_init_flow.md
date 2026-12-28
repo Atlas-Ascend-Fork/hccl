@@ -1,6 +1,6 @@
 # Overall Process
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:51.425Z pushedAt=2026-11-11T02:58:33.520Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:12.877Z pushedAt=2026-12-21T09:37:00.885Z nl=2 -->
 
 The communicator initialization process is shown in the following figure:
 

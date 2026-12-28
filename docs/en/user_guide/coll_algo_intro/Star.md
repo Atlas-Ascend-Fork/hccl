@@ -1,6 +1,6 @@
 # Star
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:22:33.940Z pushedAt=2026-11-12T09:14:49.456Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:16:40.480Z pushedAt=2026-12-21T09:30:13.578Z nl=2 -->
 
 ## Algorithm Description
 

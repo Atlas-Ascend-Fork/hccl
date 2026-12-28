@@ -1,6 +1,6 @@
 # Duplicate superDeviceId (EI0014)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:40.422Z pushedAt=2026-11-11T09:39:14.722Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:22.580Z pushedAt=2026-12-23T01:57:22.069Z nl=2 -->
 
 ## Symptoms
 
@@ -30,4 +30,4 @@ Possible causes of this issue:
 
 ### Solution
 
-Modify the hardware configuration or correctly configure the [HCCL_LOGIC_SUPERPOD_ID](../hccl_env/HCCL_LOGIC_SUPERPOD_ID.md) environment variable to prevent devices with the same superDeviceId from appearing within the same superpod.
+Modify the hardware configuration or correctly configure the [HCCL_LOGIC_SUPERPOD_ID](../hccl_env/HCCL_LOGIC_SUPERPOD_ID.md) environment variable to prevent devices with the same superDeviceId from appearing within the same SuperPoD.

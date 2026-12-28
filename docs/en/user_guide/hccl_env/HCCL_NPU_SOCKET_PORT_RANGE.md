@@ -1,6 +1,6 @@
 # HCCL_NPU_SOCKET_PORT_RANGE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:46.468Z pushedAt=2026-11-16T06:28:10.183Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:57:03.700Z pushedAt=2026-12-23T13:41:35.892Z nl=2 -->
 
 ## Function
 
@@ -18,13 +18,13 @@ This environment variable can be set as a specific port, a port range, or the st
 ## Configuration Example
 
 ```bash
-//Method 1: Configure a port range.
+//Method 1: Configure as a port range.
 export HCCL_NPU_SOCKET_PORT_RANGE="61000-61050"
-//Method 2: Use a specific port number together with a port range, separated by commas (,).
+//Method 2: Use a specific port number and a port range together, separated by English ",".
 export HCCL_NPU_SOCKET_PORT_RANGE="61000,61050-61100,61200-61210"
-//Method 3: Specify port numbers, separated by commas (,).
+//Method 3: Specify specific port numbers, separated by English ",".
 export HCCL_NPU_SOCKET_PORT_RANGE="57000,57005,57007,58008,58100,58105,58107,58108"
-//Method 4: The operating system dynamically allocates port numbers.
+//Method 4: Port numbers are dynamically allocated by the operating system.
 export HCCL_NPU_SOCKET_PORT_RANGE="auto"
 ```
 

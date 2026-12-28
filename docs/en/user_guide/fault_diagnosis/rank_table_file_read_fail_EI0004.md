@@ -1,6 +1,6 @@
 # Rank Table File Reading Failure (EI0004)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:06.344Z pushedAt=2026-11-11T09:05:09.478Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:51.323Z pushedAt=2026-12-22T09:16:55.301Z nl=2 -->
 
 ## Symptoms
 

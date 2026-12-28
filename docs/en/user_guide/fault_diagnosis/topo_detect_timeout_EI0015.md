@@ -1,13 +1,13 @@
 # Communicator Link Setup Timeout Background
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:33:42.884Z pushedAt=2026-11-12T08:33:33.795Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:24:51.369Z pushedAt=2026-12-22T10:22:41.472Z nl=2 -->
 
 During cluster information negotiation (the scenario where a communicator is created based on root node information), HCCL establishes socket connections between the server node and each rank node to exchange local information, thereby obtaining the cluster information of the entire communicator and completing communicator initialization.
 
 ![image](figures/topo_detect_theory.png)
 
 1. The root node in the communicator calls HcclGetRootInfo, which starts a server thread that monitors a port and waits to receive messages from each rank in the communicator. At the same time, this API returns a rootInfo variable that represents the server's IP and port, which is then passed to the upper-layer framework to broadcast rootInfo to each rank in the communicator.
-2. Each rank node in the communicator calls HcclCommInitRootInfo with rootInfo as an input parameter. This API starts a client thread that establishes a socket connection with the server through the **host NIC**, sends its own rankInfo to the server, and then enters the receiving state to wait for the server to return the complete rank table.
+2. Each rank node in the communicator calls HcclCommInitRootInfo with rootInfo as an input parameter. This API starts a client thread that establishes a socket connection with the server through the **host NIC**, sends its own rankInfo to the server, and then enters the receiving status to wait for the server to return the complete rank table.
 3. After collecting the rankInfo from all ranks, the server generates the complete rank table and sends it to each client, so that each rank has the complete rank information of the entire communicator.
 
 Because the topology detection method requires establishing socket connections between ranks, the **host-side NIC** is used for socket connection and communication, and all ranks in the communicator must execute synchronously within the timeout duration. **Therefore, if the interconnected host-side NIC is not selected correctly, inconsistent delivery behavior within the communicator is a common cause of timeout failures.**
@@ -27,10 +27,10 @@ When the error log contains the `topoinfo_exchange_server.cc` or `topoinfo_excha
 **Error example:**
 
 ```text
-Server node:
+server node:
 [ERROR] HCCL(340,python3.9):2026-07-15-19:50:49.176.080 [topoinfo_exchange_server.cc:314] [5590][Get][Connection]topo exchange server get socket timeout! timeout[3600 s]
 
-Client node:
+client node:
 [ERROR] HCCL(347,python3.9):2026-07-15-19:50:49.253.479 [topoinfo_exchange_base.cc:75] [347][Recv][ClusterInfoMsg]receive msg length from fdhandle failed, ret[9]
 [ERROR] HCCL(347,python3.9):2026-07-15-19:50:49.253.490 [topoinfo_exchange_agent.cc:161] [347][DetectClusterTopoInfo]call trace: hcclRet -> 4
 ```
@@ -106,7 +106,7 @@ The communicator delivery time point of the client node is obtained: `2026-07-15
 
 #### Troubleshooting the Cause of the Error Reported by the Failed Rank
 
-When the third-step troubleshooting is normal, locate the debug log based on [the run log location of the rank](#locating-the-rank-that-failed-to-connect). For the relationship between the debug log and the run log, see [reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/latest/maintenref/logreference/logreference_0002.html). Further [troubleshoot](#timeout-issue-quick-reference-table) based on the error symptom in the debug log. The correspondence between the run log and the debug log is as follows:
+When the third-step troubleshooting is normal, locate the debug log based on [the run log location of the rank](#locating-the-rank-that-failed-to-connect). For the relationship between the debug log and the run log, see [reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/930/maintenref/logreference/logreference_0002.html). Further [troubleshoot](#timeout-issue-quick-reference-table) based on the error symptom in the debug log. The correspondence between the run log and the debug log is as follows:
 
 ```text
 ├── debug
@@ -158,7 +158,7 @@ grep -rn "group_name_3" | grep -rn "Entry-HcclCommInit" | grep -rn "rank\[0\]"
 Locate the debug log based on the run log path, and then perform further troubleshooting based on the error in the debug log.
 
 ```text
-Correspondence between the run log and the debug log:
+run log and debug log correspondence:
 ├── debug
 │   ├── device-1
 │   │   ├── device-2849436_20260722090447711.log
@@ -173,7 +173,7 @@ Correspondence between the run log and the debug log:
 
 #### Troubleshooting Server Node Errors
 
-1. Based on the error information on the server node, [confirm the unconnected rank](#confirming-the-unconnected-rank).
+1. Based on the error information on the server node, [Confirming the Unconnected Rank](#confirming-the-unconnected-rank).
 2. If the unconnected ranks on the server do not include this rank, the local end has connected normally, and you need to troubleshoot the other ranks that failed to connect.
 3. If the unconnected ranks on the server include the local end, the socket connection between the local end and the server is abnormal. This is usually caused by an exception on the host-side network, such as ARP drift or port interception. You need to further check whether there is any abnormal configuration on the host-side network.
    In large-scale cluster scenarios, the number of concurrent link setups that the Master node can handle is limited by the Linux kernel parameters `somaxconn` and `tcp_max_syn_backlog`. Therefore, if the values of these two parameters are too small, some clients may exit abnormally ahead of time with a certain probability during link setup, which in turn causes cluster initialization to fail. You can adjust the connection number limit by using the following configuration (the OS of all machines must be configured, including bare-metal and image environments). Usually, set the value to `65535`:

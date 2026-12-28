@@ -1,6 +1,6 @@
 # HCCL_WHITELIST_DISABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:15.469Z pushedAt=2026-11-16T06:28:10.223Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:48.308Z pushedAt=2026-12-23T13:41:35.925Z nl=2 -->
 
 ## Function
 

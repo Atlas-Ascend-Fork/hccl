@@ -1,6 +1,6 @@
 # Rank and Server Node Socket Establishment Timeout (EI0015)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:52.286Z pushedAt=2026-11-11T08:53:43.542Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:35.930Z pushedAt=2026-12-22T09:14:20.395Z nl=2 -->
 
 ## Symptoms
 
@@ -25,7 +25,7 @@ During the communicator creation phase through cluster negotiation, the current 
     grep -r "get host ip success\|find nic.*success"
     ```
 
-2. Check whether the interval between the communicator creation delivery time of each agent and the server node within the communicator exceeds the timeout.
+2. Check whether the interval between the communicator creation delivery time of each agent and that of the server node within the communicator exceeds the timeout.
 
     In the run directory of the CANN log, run `grep -r "Entry-"` to confirm the delivery time of the communicator creation interface, or directly calculate the interval between the communicator creation delivery time of each agent and the server node based on the timestamp in the error log. If the interval exceeds the timeout, configure the connection establishment timeout through [HCCL_CONNECT_TIMEOUT](../hccl_env/HCCL_CONNECT_TIMEOUT.md), which defaults to 120 seconds.
 

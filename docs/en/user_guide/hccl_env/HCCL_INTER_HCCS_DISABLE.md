@@ -1,10 +1,10 @@
 # HCCL_INTER_HCCS_DISABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:18.682Z pushedAt=2026-11-16T06:28:10.169Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:19.173Z pushedAt=2026-12-23T13:41:35.877Z nl=2 -->
 
 ## Function
 
-This environment variable is used to configure the communication link type within a SuperPoD in SuperPoD networking. The following values are supported:
+Configures the communication link type within a SuperPoD in SuperPoD networking. The following values are supported:
 
 - `TRUE`: AI nodes within the SuperPoD use RoCE for RDMA communication.
 - `FALSE`: AI nodes within the SuperPoD use HCCS communication links for SDMA communication.

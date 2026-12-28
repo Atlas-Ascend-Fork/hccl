@@ -1,6 +1,6 @@
 # HCCL_RDMA_TC
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:48.656Z pushedAt=2026-11-16T06:28:10.208Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:10.887Z pushedAt=2026-12-23T13:41:35.912Z nl=2 -->
 
 ## Function
 
@@ -15,7 +15,7 @@ In the RoCE V2 protocol, this value corresponds to the ToS (Type of Service) fie
 ## Configuration Example
 
 ```bash
-# Set this environment variable to 25*4 = 100, so the DSCP is 25.
+# If this environment variable is configured as 25*4 = 100, the DSCP is 25.
 export HCCL_RDMA_TC=100
 ```
 

@@ -4,9 +4,9 @@
 
 This section provides the communication operator support status for the Atlas A3 products.
 
-- single-operator zero-copy: To reduce memory copy overhead, HCCL can directly operate on the memory passed by the service, thereby improving communication performance.
-- communication operator re-execution: When a network failure causes a communication interruption, HCCL attempts to re-execute the communication operator, thereby improving communication stability.
-- deterministic computation: Under the same hardware and input conditions, reduction-type communication operators produce the same output across multiple executions.
+- Single-operator zero-copy: To reduce memory copy overhead, HCCL can directly operate on the memory passed by the service, thereby improving communication performance.
+- Communication operator re-execution: When a network failure causes a communication interruption, HCCL attempts to re-execute the communication operator, thereby improving communication stability.
+- Deterministic computation: Under the same hardware and input conditions, reduction-type communication operators produce the same output across multiple executions.
 
 > [!NOTE]
 >
@@ -78,7 +78,7 @@ This section provides the communication operator support status for the Atlas A3
 </tr>
 <tr><td rowspan="3"><p>AllGatherV</p></td>
 <td><p>Single-Operator Mode</p></td>
-<td><p>×</p></td>
+<td><p>√</p></td>
 <td><p>NA</p></td>
 <td><p>√</p></td>
 <td><p>√</p></td>
@@ -103,7 +103,7 @@ This section provides the communication operator support status for the Atlas A3
 </tr>
 <tr><td rowspan="3"><p>Reduce</p></td>
 <td><p>Single-Operator Mode</p></td>
-<td><p>×</p></td>
+<td><p>√</p></td>
 <td><p>√</p></td>
 <td><p>√</p></td>
 <td><p>√</p></td>

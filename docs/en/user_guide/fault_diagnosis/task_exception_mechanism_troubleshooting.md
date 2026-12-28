@@ -1,6 +1,6 @@
 # Troubleshooting Approach
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:50.333Z pushedAt=2026-11-11T09:39:23.697Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:29.761Z pushedAt=2026-12-22T09:23:14.193Z nl=2 -->
 
 After the task orchestration of an HCCL communication operator is complete, the tasks are delivered to the device side for asynchronous execution. If a task delivered by HCCL fails to execute, HCCL is notified of the abnormal task information (stream and taskId) by calling the callback function. HCCL then uses this information to retrieve the task information at the time of delivery and prints the detailed information of the failed task and the operator to which it belongs.
 
@@ -13,7 +13,7 @@ For the following products, to track task-level information, manually enable it 
 - Atlas A2 products
 <!-- end id1 -->
 
-In this case, the key log entries for task exception printed in the CANN log are **"Task run failed"** or **"TaskExecStage"**, as shown below:
+In this case, the key log entries for task exception printed in the CANN log are **"Task run failed"** or **`TaskExecStage`**, as shown below:
 
 ```text
 [ERROR] HCCL(2111667,all_reduce_test):2025-10-24-11:18:29.597.044 [task_exception_handler.cc:908] [2111667][TaskExecStage][Timeout][Host]Task run failed, base information is streamID:[2], taskID[21], tag[AllReduce_127.10.0.1%enp_60000_0_1761275812718970], AlgType(level 0-1-2):[fullmesh-ring-NHR].
@@ -29,5 +29,5 @@ First, the key information of the communication operator can be identified from 
 
 Generally, only the following two types of tasks may fail:
 
-- Notify: Commonly occurs when waiting for a remote peer times out during the operator execution phase.
+- Notify: Commonly occurs when waiting for a remote peer to time out during the operator execution phase.
 - SDMA: Typically occurs in scenarios such as HCCS link anomalies or multi-bit ECC errors, and may also be triggered with a low probability during a remote core dump.

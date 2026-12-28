@@ -1,6 +1,6 @@
 # HCCL_OP_RETRY_ENABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:11.827Z pushedAt=2026-11-16T06:28:10.191Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:57:31.090Z pushedAt=2026-12-25T03:18:31.370Z nl=2 -->
 
 ## Function
 
@@ -28,7 +28,7 @@ Through this environment variable, you can configure whether to enable retry for
 - `L1` indicates that the physical scope of the communicator is inter-server. Value `0` disables retry for inter-server communication tasks within the communicator, while value `1` enables retry. The default value is `0`.
 - `L2` indicates that the physical scope of the communicator is inter-SuperPoD. Value `0` disables retry for inter-SuperPoD communication tasks within the communicator, while value `1` enables retry. The default value is `0`.
 
-    When `L2` is set to `1`, if a device NIC fails during inter-SuperPoD communication, a standby device NIC is used for communication during retry. This is called rail-failover communication. The standby NIC is one on another die within the same NPU. For details about the conditions for normal execution of rail-failover communication and its impact, see [Rail-failover Communication Instructions](#rail-failover-communication-instructions).
+    When `L2` is set to `1`, if a device NIC fails during inter-SuperPoD communication, a standby device NIC is used for communication during retry. This is called rail failover communication. The standby NIC is one on another die within the same NPU. For details about the conditions for normal execution of rail failover communication and its impact, see [Rail-failover Communication Instructions](#rail-failover-communication-instructions).
 
   - If the communicator is created based on a rank table, you need to configure the standby NIC using `backup_device_ip` in the rank table.
   - If the communicator is created based on root node information, the two dies on the same NPU are automatically configured as standby NICs for each other, requiring no manual configuration.
@@ -106,7 +106,7 @@ When enabling HCCL retry, the following constraints must be met; otherwise, retr
         For example, NPU1 contains two dies, Device0 and Device1, in active/standby mode. If `ASCEND_RT_VISIBLE_DEVICES` specifies only Device0 as service-visible, the rail-failover communication cannot be executed.
 
 2. If rail failover occurs during communication (for example, the Die0 NIC of a certain NPU fails and the standby Die1 NIC is enabled), the traffic originally on the Die0 NIC will be sent and received through the Die1 NIC, increasing the traffic on Die1. The overall performance will degrade due to halved physical bandwidth and port conflicts.
-3. In rail-failover communication, if the Die0 NIC of NPU0 fails, it switches to its standby NIC Die1. Because communication between two NPUs requires both the local end and the peer end to switch to the standby NIC simultaneously, NPU1 also switches from Die0 to Die1, as shown in Figure 2. However, if a communication task already exists between Die0 and Die1, the rail-failover communication cannot be executed.
+3. In rail-failover communication, if the Die0 NIC of NPU0 fails, it switches to its standby NIC Die1. Because communication between two NPUs requires both the local end and the peer end to switch to the standby NIC simultaneously, NPU1 also switches from Die0 to Die1, as shown in Diagram 2 in Figure 4. However, if a communication task already exists between Die0 and Die1, the rail-failover communication cannot be executed.
 
     **Figure 4**  Rail-failover communication switch example  
     ![Rail-failover communication switch example](figures/borrow_comm_switch_example.png)

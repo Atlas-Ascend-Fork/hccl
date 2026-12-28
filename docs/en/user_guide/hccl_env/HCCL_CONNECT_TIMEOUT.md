@@ -1,6 +1,6 @@
 # HCCL_CONNECT_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:11.366Z pushedAt=2026-11-16T06:28:10.138Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:54:57.267Z pushedAt=2026-12-23T13:41:35.847Z nl=2 -->
 
 ## Function
 
@@ -8,7 +8,10 @@ In distributed training or inference tasks, processes on different devices may b
 
 This environment variable must be configured as an integer with a value range of [120, 7200] and a default value of 120, in seconds.
 
-**Note**: The actual connection establishment timeout wait period is the value of this environment variable plus 20 seconds. For example, if this environment variable is set to 150 seconds, the actual wait time is 170 seconds. The additional 20 seconds are used to notify each node of the reason for communicator initialization failure.
+**Note**:
+
+- In a single-root use case (only one root node exists in the communicator), the actual connection establishment timeout is the value of this environment variable plus 20 seconds. For example, if this environment variable is set to 150 seconds, the actual timeout is 170 seconds. The additional 20 seconds are used to notify each node of the reason for communicator initialization failure.
+- In a multi-level root use case (each level in multi-level networking has its own root node), the actual connection establishment timeout is the value of this environment variable plus 40 seconds. For example, if this environment variable is set to 150 seconds, the actual timeout is 190 seconds. The additional 40 seconds are used to notify each node of the reason for communicator initialization failure.
 
 > [!NOTE]
 > The value of this environment variable affects the exception reporting time for connection failures.

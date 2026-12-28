@@ -1,6 +1,6 @@
 # Rank Table Configuration Resource Information (Ascend 950PR&950DT Products)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:21:44.480Z pushedAt=2026-11-10T08:50:51.995Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:15:00.356Z pushedAt=2026-12-21T09:11:14.083Z nl=2 -->
 
 For Ascend 950PR&950DT products, the rank table file must be used together with the topology file to initialize the HCCL communicator.
 
@@ -31,10 +31,10 @@ The topology file is in JSON format. A configuration example is shown below:
             "net_layer": 0,           // Intra-server connection
             "link_type": "PEER2PEER",
             "protocols": ["UB_CTP"],
-            "local_a": 0,              // NPU0 shown in the preceding figure
-            "local_a_ports": ["1/0"],  // The intra-server connection port is port 0 of Die1
-            "local_b": 1,              // NPU1 shown in the preceding figure 
-            "local_b_ports": ["1/0"],  // The intra-server connection port is port 0 of Die1
+            "local_a": 0,              // NPU0 shown in the figure above
+            "local_a_ports": ["1/0"],  // Intra-server connection port is port 0 of Die1
+            "local_b": 1,              // NPU1 shown in the figure above
+            "local_b_ports": ["1/0"],  // Intra-server connection port is port 0 of Die1
             "topo_instance_id": 0,
             "topo_type": "1DMESH",
             "position": "DEVICE"
@@ -42,8 +42,8 @@ The topology file is in JSON format. A configuration example is shown below:
             "net_layer": 1,           // Inter-server connection
             "link_type": "PEER2NET",
             "protocols": ["UB_CTP"],
-            "local_a": 0,             // NPU0 shown in the preceding figure
-            "local_a_ports": ["0/4","0/5","0/6","0/7","1/5","1/6"],  // The inter-server connection ports are ports 4, 5, 6, and 7 of Die 0, and ports 5 and 6 of Die 1.
+            "local_a": 0,             // NPU0 shown in the figure above
+            "local_a_ports": ["0/4","0/5","0/6","0/7","1/5","1/6"],  // Inter-server connection ports are ports 4, 5, 6, and 7 of Die0 and ports 5 and 6 of Die1
             "topo_instance_id": 0,
             "topo_type": "CLOS",
             "position": "DEVICE"
@@ -52,7 +52,7 @@ The topology file is in JSON format. A configuration example is shown below:
             "link_type": "PEER2NET",
             "protocols": ["UB_CTP"],
             "local_a": 1,             // Inter-server connection
-            "local_a_ports": ["0/4","0/5","0/6","0/7","1/5","1/6"],  // The inter-server connection ports are ports 4, 5, 6, and 7 of Die 0, and ports 5 and 6 of Die 1.
+            "local_a_ports": ["0/4","0/5","0/6","0/7","1/5","1/6"],  // Inter-server connection ports are ports 4, 5, 6, and 7 of Die0 and ports 5 and 6 of Die1
             "topo_instance_id": 0,
             "topo_type": "CLOS",
             "position": "DEVICE"
@@ -88,7 +88,6 @@ The following example uses two AI servers, each with two NPUs, to demonstrate th
 
 ```json
 {
-    "status": "completed",         // Rank table availability flag. "completed" indicates that the rank table is available.
     "version": "2.0",
     "rank_count": 4,
     "rank_list": [
@@ -108,7 +107,7 @@ The following example uses two AI servers, each with two NPUs, to demonstrate th
                         {
                             "addr_type": "IPV4",
                             "addr": "172.16.0.10",
-                            "ports": ["1/0"]        // The connection port is port 0 of Die 1.
+                            "ports": ["1/0"]        // Connection port is port 0 of Die1
                         }
                     ]
                 },{
@@ -120,12 +119,12 @@ The following example uses two AI servers, each with two NPUs, to demonstrate th
                         {
                             "addr_type": "IPV4",
                             "addr": "172.16.0.15",
-                            "ports": ["0/4","0/5","0/6","0/7"],  // The connection ports are ports 4, 5, 6, and 7 of Die 0.
+                            "ports": ["0/4","0/5","0/6","0/7"],  // Connection ports are ports 4, 5, 6, and 7 of Die0
                             "plane_id": "plane0"
                         },{
                             "addr_type": "IPV4",
                             "addr": "172.16.0.5",
-                            "ports": ["1/5","1/6"],  // The connection ports are ports 5 and 6 of Die 1.
+                            "ports": ["1/5","1/6"],  // Connection ports are ports 5 and 6 of Die1
                             "plane_id": "plane1"
                         }
                     ]
@@ -259,50 +258,49 @@ The following uses two NPUs as an example to show the rank table configuration o
 
 ```json
 {
-    "status": "completed",
     "version": "2.0",
     "rank_count": 2,
     "rank_list": [
         {
-            "rank_id": 0,            // Unique identifier of the rank.
-            "device_id": 0,          // Physical ID of the NPU.
-            "local_id": 0,           // Unique identifier of the NPU in the current AI server.
+            "rank_id": 0,            // Unique identifier of the rank
+            "device_id": 0,          // Physical ID of the NPU
+            "local_id": 0,           // Unique identifier of the NPU in the current AI server
             "level_list": [
                 {
-                    "net_layer": 0,  // Device-side connection.
+                    "net_layer": 0,  // Device-side connection
                     "net_instance_id": "superpod_0_0",
                     "net_type": "TOPO_FILE_DESC",
                     "net_attr": "",
                     "rank_addr_list": [
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0020",  // EID obtained by querying with HCCN TOOL.
-                            "ports": ["0/4"],                            // Connected port is port 4 of Die0.
+                            "addr": "000000000000000000100000dfdf0020",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/4"],                            // Connection port is port 4 of Die0
                             "plane_id": "plane0"
                         },
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0028",  // EID obtained by querying with HCCN TOOL.
-                            "ports": ["0/5"],                            // The connection port is port 5 of Die0.
+                            "addr": "000000000000000000100000dfdf0028",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/5"],                            // Connection port is port 5 of Die0
                             "plane_id": "plane0"
                         },
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0030",  // EID obtained by querying with HCCN TOOL.
-                            "ports": ["0/6"],                            // The connection port is port 6 of Die0.
+                            "addr": "000000000000000000100000dfdf0030",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/6"],                            // Connection port is port 6 of Die0
                             "plane_id": "plane0"
                         }
                     ]
                 },
                 {
-                    "net_layer": 3,  // Connection on the host
+                    "net_layer": 3,  // Host-side connection
                     "net_instance_id": "cluster",
                     "net_type": "CLOS",
                     "net_attr": "",
                     "rank_addr_list": [
                         {
                             "addr_type": "IPV4",
-                            "addr": "192.168.100.101",  // IPv4 address obtained on the host by running ifconfig -a
+                            "addr": "192.168.100.101",  // IPv4 address obtained on the host via ifconfig -a
                             "ports": ["d2h"],           // Host NIC port
                             "plane_id": "plane0"
                         }
@@ -311,46 +309,46 @@ The following uses two NPUs as an example to show the rank table configuration o
             ]
         },
         {
-            "rank_id": 1,            // Unique rank identifier
-            "device_id": 1,          // Physical NPU ID
+            "rank_id": 1,            // Unique identifier of the rank
+            "device_id": 1,          // Physical ID of the NPU
             "local_id": 1,           // Unique identifier of the NPU in the current AI server
             "level_list": [
                 {
-                    "net_layer": 0,  // Connection on the device
+                    "net_layer": 0,  // Device-side connection
                     "net_instance_id": "superpod_0_0",
                     "net_type": "TOPO_FILE_DESC",
                     "net_attr": "",
                     "rank_addr_list": [
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0021",  // EID obtained by querying with HCCN TOOL
-                            "ports": ["0/4"],                            // The connection port is port 4 of Die0
+                            "addr": "000000000000000000100000dfdf0021",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/4"],                            // Connection port is port 4 of Die0
                             "plane_id": "plane0"
                         },
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0029",  // EID obtained by querying with HCCN TOOL
-                            "ports": ["0/5"],                            // The connection port is port 5 of Die0.
+                            "addr": "000000000000000000100000dfdf0029",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/5"],                            // Connection port is port 5 of Die0
                             "plane_id": "plane0"
                         },
                         {
                             "addr_type": "EID",
-                            "addr": "000000000000000000100000dfdf0031",  // EID obtained by querying through HCCN TOOL.
-                            "ports": ["0/6"],                            // The connection port is port 6 of Die0.
+                            "addr": "000000000000000000100000dfdf0031",  // EID obtained by query via HCCN TOOL
+                            "ports": ["0/6"],                            // Connection port is port 6 of Die0
                             "plane_id": "plane0"
                         }
                     ]
                 },
                 {
-                    "net_layer": 3,  // Host-side connection.
+                    "net_layer": 3,  // Host-side connection
                     "net_instance_id": "cluster",
                     "net_type": "CLOS",
                     "net_attr": "",
                     "rank_addr_list": [
                         {
                             "addr_type": "IPV4",
-                            "addr": "192.168.100.102",  // IPv4 address obtained on the host by running ifconfig -a.
-                            "ports": ["d2h"],           // Host NIC port.
+                            "addr": "192.168.100.102",  // IPv4 address obtained on the host via ifconfig -a
+                            "ports": ["d2h"],           // Host NIC port
                             "plane_id": "plane0"
                         }
                     ]
@@ -365,11 +363,10 @@ The following table describes the rank table file configuration:
 
 | Level-1 Configuration Item | Level-2 Configuration Item | Level-3 Configuration Item | Level-4 Configuration Item | Configuration Instructions |
 | --- | --- | --- | --- | --- |
-| status |  |  |  | Optional. Rank table availability status.<br>  - `completed`: The rank table is available.<br>  - `initializing`: The rank table is unavailable. |
 | version |  |  |  | Mandatory.<br>Rank table template version. Fixed value: `2.0`. |
-| rank_count |  |  |  | Mandatory.<br>Number of ranks participating in collective communication, i.e., the number of NPUs. Value range: `[1, 65536]`. |
+| rank_count |  |  |  | Mandatory.<br>Number of ranks participating in collective communication, i.e., the number of NPUs. Value range: [1, 262144]. |
 | rank_list |  |  |  | Mandatory.<br>List of ranks participating in collective communication. |
-|  | rank_id |  |  | Mandatory.<br>Rank identifier, an integer starting from `0`. Must be globally unique. Value range: `[0, total NPU count - 1]`.<br>For ease of management, it is recommended to assign `rank_id` in order of physical NPU connectivity—group NPUs that are closer in topology together. |
+|  | rank_id |  |  | Mandatory.<br>Unique identifier of the rank. Configure it as an integer starting from 0, and it must be globally unique. Value range: [0, total number of NPUs - 1].<br>- It is recommended that rank_id be sorted according to the physical connection order of NPUs, i.e., NPUs that are physically closer should be arranged together. Otherwise, performance may be affected.<br>&nbsp;&nbsp;  For example, if device_ip is set in ascending order of physical connections, it is recommended that rank_id also be set in ascending order.<br>- Cross-configuration of rank_id across different AI servers is not supported.<br> &nbsp;&nbsp; Positive example: the rank_id set in server 1 is {0,1,2,3}, and the rank_id set in server 2 is {4,5,6,7}.<br> &nbsp;&nbsp; Negative example: the rank_id set in server 1 is {0,1,2,7}, and the rank_id set in server 2 is {3,4,5,6}. |
 |  | local_id |  |  | Mandatory.<br>Unique identifier of the NPU within the current AI server, starting from `0`. Value range: `[0, 64]`. |
 |  | device_id |  |  | Mandatory.<br>Physical ID of the NPU. Value range: `[0, 64]`. |
 |  | device_port |  |  | Optional.<br>Communication port of the device NIC. Value range: `[1, 65535]`. Ensure the specified port is not occupied by other processes. Ports in the range `[1, 1023]` are system-reserved and should be avoided.<br>In single-card multi-process scenarios, it is recommended to configure this field with distinct port numbers for different processes. Otherwise, port conflicts may cause service startup failures. |
@@ -377,8 +374,8 @@ The following table describes the rank table file configuration:
 |  | level_list |  |  | Mandatory.<br>Resource information of the rank at each network layer.<br>The array length must not exceed 8. |
 |  |  | net_layer |  | Mandatory.<br>Network layer. Value range: `[0, 7]`.<br>`net_layer` must be numbered starting from `0` and arranged in ascending order. |
 |  |  | net_instance_id |  | Mandatory.<br>Instance ID at this network layer. User-defined and must be unique within the same `net_layer`. Length must not exceed 1024 characters. |
-|  |  | net_type |  | Mandatory.<br>Network type of this network layer.<br>When `net_layer` is set to `0`, this parameter can only be set to `TOPO_FILE_DESC`, indicating that the network is described via a topology file.<br>When `net_layer` is set to a non-zero value, this parameter supports the following values:<br>  - `CLOS`: All nodes are reachable, e.g., a fat-tree structure connected through switches.<br>  - `TOPO_FILE_DESC`: The network type is described via a topology file.
-|  |  | net_attr |  | Optional.<br>Reserved field for additional information about this network layer. |
+|  |  | net_type |  | Mandatory.<br>Network type of this network layer.<br>When `net_layer` is set to `0`, this parameter can only be set to `TOPO_FILE_DESC`, indicating that the network is described via a topology file.<br>When `net_layer` is set to a non-zero value, this parameter supports the following values:<br>  - `CLOS`: All nodes are reachable, e.g., a fat-tree structure connected through switches.<br>  - `TOPO_FILE_DESC`: The network type is described via a topology file. |
+|  |  | net_attr |  | Optional.<br>Reserved field for additional information about this network hierarchy. |
 |  |  | rank_addr_list |  | Mandatory.<br>Network address information used by the current rank at this network layer.<br>The array length must not exceed 24. Each Die must be configured separately. |
 |  |  |  | addr_type | Mandatory.<br>Address type of the current rank. Supported values:<br>  - `EID`: Obtain the EID using HCCN TOOL.<br>  - `IPv4`: Host NIC only. Obtain it on the host using `ifconfig -a`. Configure the NIC that has a one-hop PCIe-SW connection to the NPU.<br>  - `IPv6`: Host NIC only. Obtain it on the host using `ifconfig -a`. Configure the NIC that has a one-hop PCIe-SW connection to the NPU. |
 |  |  |  | addr | Mandatory.<br>Network address of the current rank. String type, 1–256 characters. Must conform to the format specified by `addr_type`. |

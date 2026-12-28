@@ -1,6 +1,6 @@
 # HcclReduce
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:44:15.770Z pushedAt=2026-11-16T06:28:10.087Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:52:40.959Z pushedAt=2026-12-23T13:41:35.802Z nl=2 -->
 
 ## Applicable Products
 
@@ -44,7 +44,7 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
 | sendBuf | Input | Source data buffer address. |
 | recvBuf | Output | Destination data buffer address, to which the collective communication result is output. |
 | count | Input | Number of data elements participating in the reduce operation. For example, if only one int32 data is involved, count=1. |
-| dataType | Input | Data type of the reduce operation, of [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [dataType description](#datatype-description).|
+| dataType | Input | Data type of the reduce operation, of [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Supported data types vary by product. For details, see [dataType description](#datatype-description).|
 | op | Input | Type of the reduce operation.<br>Supported operation types vary by product. For details, see [Operation Types](#operation-types).|
 | root | Input | Rank ID of the reduce root. |
 | comm | Input | Communicator where the collective communication operation is performed. |
@@ -68,13 +68,13 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
 ### Operation Types
 
 <!-- npu="950" id14 -->
-- For Ascend 950PR&950DT products, the supported operation types are sum, prod, max, and min. The prod operation does not support int16 or bfp16 data types.
+- For Ascend 950PR&950DT products, the supported operation types are sum, prod, max, and min. The prod operation does not support the int16 and bfp16 data types. Prod reduction may have certain performance degradation for the fp16 data type.
 <!-- end id14 -->
 <!-- npu="A3" id15 -->
-- For Atlas A3 products, the supported operation types are sum, prod, max, and min, where the prod operation does not support the int16 or bfp16 data types.
+- For Atlas A3 products, the supported operation types are sum, prod, max, and min. The prod operation does not support the int16 and bfp16 data types.
 <!-- end id15 -->
 <!-- npu="910b" id16 -->
-- For Atlas A2 products, the supported operation types are sum, prod, max, and min, where the prod operation does not support the int16 or bfp16 data types.
+- For Atlas A2 products, the supported operation types are sum, prod, max, and min. The prod operation does not support the int16 and bfp16 data types.
 <!-- end id16 -->
 <!-- npu="910" id17 -->
 - For Atlas training products, the supported operation types are sum, prod, max, and min.
@@ -82,9 +82,9 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
 
 ## Return Values
 
-[HcclResult](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
+[HcclResult](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
 
-| Return Value | Description |
+| Return Values | Description |
 | --- | --- |
 | HCCL_SUCCESS | The API call succeeds. |
 | HCCL_E_PTR | An input pointer parameter is null, e.g., comm, sendBuf, recvBuf, and stream are nullptr. |
@@ -98,12 +98,13 @@ HcclResult HcclReduce(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType
 ## Constraints
 
 - The count, dataType, and op must be the same across all ranks.
+- Symmetric memory zero-copy mode: When the recvBuf of all ranks is registered as a symmetric memory window, and the algorithm, topology, and data type satisfy the requirements, the root-side workspace/final aggregation directly uses recvBuf, saving one full local copy. The recvBuf of non-root ranks serves only as the window anchor, and its content does not participate in computation, so the output semantics are invalid. All ranks must either all register or all not register. Partial registration is prohibited. If detection fails, the CCL path is automatically used as a fallback.
 - The input and output addresses (sendBuf and recvBuf) of the operator must meet the following alignment requirements based on the data type:
   - int8: 1-byte address alignment.
   - int16, float16, and bfp16: 2-byte address alignment.
   - int32 and float32: 4-byte address alignment.
   - int64, uint64, and float64: 8-byte address alignment.
-- Inplace operations are supported, where sendBuf and recvBuf point to the same address and the Reduce result is written back to the input buffer directly. The current CCU/AIV engine algorithm supports inplace operations.
+- In-place operation is supported, that is, sendBuf and recvBuf point to the same address, and the reduce result is written back to the input buffer directly.
 - All communication operators in multiple communicators must be dispatched serially on each device. Out-of-order dispatch, multi-thread concurrent dispatch, and thread reentrancy are not supported.
 - On the same device, the dispatch threads of all communication operators in the same communicator must use the same context.
 
@@ -127,14 +128,14 @@ HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
 aclrtStream stream;
 aclrtCreateStream(&stream);
 
-// Perform Reduce: Add the sendBuf values at the corresponding positions of all ranks, and send the result to the recvBuf of the root node.
+// Execute Reduce to add the sendBuf at the corresponding position of all ranks, then send the result to the recvBuf of the root node.
 HcclReduce(sendBuf, recvBuf, count, HCCL_DATA_TYPE_FP32, HCCL_REDUCE_SUM, rootRank, hcclComm, stream);
-// Block and wait for the collective communication tasks in the stream to complete.
+// Block and wait until the collective communication tasks in the task stream complete.
 aclrtSynchronizeStream(stream);
 
 // Release resources.
-aclrtFree(sendBuf);          // Free the device memory.
-aclrtFree(recvBuf);          // Free the device memory.
-aclrtDestroyStream(stream);  // Destroy the stream.
+aclrtFree(sendBuf);          // Free device memory.
+aclrtFree(recvBuf);          // Free device memory.
+aclrtDestroyStream(stream);  // Destroy the task stream.
 HcclCommDestroy(hcclComm);   // Destroy the communicator.
 ```

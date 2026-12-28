@@ -1,6 +1,6 @@
 # Parameter Plane Port Binding Failure (EI0019)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:14.306Z pushedAt=2026-11-11T08:37:28.391Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:04.521Z pushedAt=2026-12-22T09:05:38.779Z nl=2 -->
 
 ## Symptoms
 

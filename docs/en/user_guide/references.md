@@ -1,6 +1,6 @@
 # References
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:31:01.064Z pushedAt=2026-11-12T09:10:38.373Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:25:34.641Z pushedAt=2026-12-22T11:20:34.882Z nl=2 -->
 
 A collection of HCCL reference materials, including cluster information configuration, environment variable reference, recommended service configuration, collective communication algorithm introduction, and communication operator support list.
 

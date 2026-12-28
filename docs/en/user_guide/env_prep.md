@@ -1,6 +1,6 @@
 # Environment Preparation
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:29:42.942Z pushedAt=2026-11-12T08:53:49.678Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:24:47.141Z pushedAt=2026-12-22T11:09:31.352Z nl=2 -->
 
 ## Installing Driver Firmware and CANN Software Package
 

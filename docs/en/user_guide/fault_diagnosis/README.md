@@ -1,6 +1,6 @@
 # Fault Diagnosis
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:28:37.468Z pushedAt=2026-11-11T09:36:30.038Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:00.220Z pushedAt=2026-12-22T09:17:13.189Z nl=2 -->
 
 - [Troubleshooting Approach](debug_thinking.md)
 - [Communicator Initialization Phase](comm_domain_init_stage.md)

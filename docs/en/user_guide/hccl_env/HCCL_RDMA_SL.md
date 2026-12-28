@@ -1,6 +1,6 @@
 # HCCL_RDMA_SL
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:34.309Z pushedAt=2026-11-16T06:28:10.202Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:05.649Z pushedAt=2026-12-23T13:41:35.910Z nl=2 -->
 
 ## Function
 
@@ -11,7 +11,7 @@ This environment variable must be set to an integer ranging from 0 to 7 and defa
 ## Configuration Example
 
 ```bash
-# Set the priority to 3.
+# Priority configured as 3
 export HCCL_RDMA_SL=3
 ```
 

@@ -1,6 +1,6 @@
 # QP Memory Resource Allocation (EI0011)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:43.900Z pushedAt=2026-11-11T08:53:32.185Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:26.487Z pushedAt=2026-12-22T09:12:24.243Z nl=2 -->
 
 During the parameter plane link setup phase, HCCL creates QPs. If the device-side memory is insufficient, an OOM error is reported. To resolve this issue, adjust the service configuration, reduce the number of RoCE links in use, or release some memory.
 

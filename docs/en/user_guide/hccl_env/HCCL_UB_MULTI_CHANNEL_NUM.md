@@ -1,6 +1,6 @@
 # HCCL_UB_MULTI_CHANNEL_NUM
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:07.262Z pushedAt=2026-11-16T06:28:10.216Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:35.626Z pushedAt=2026-12-23T13:41:35.922Z nl=2 -->
 
 ## Function
 
@@ -18,7 +18,7 @@ export HCCL_UB_MULTI_CHANNEL_NUM=4
 
 ## Constraints
 
-- This environment variable takes effect only when CLOS topology and UB protocol (CTP/RTP) are used and the algorithm runs on the AICPU engine;
+- This environment variable takes effect only when CLOS topology and UB protocol (CTP/RTP) are used and the algorithm runs on the AI CPU engine;
 - This environment variable supports only collective communication operators (the communicator configuration is read through HcclConfigGetInfo);
 - If the value is out of the range \[1,16\], an error is reported during HCCL initialization or value reading (fault code EI0001 is reported during parsing, and HCCL_E_PARA is returned during reading).
 - Each channel occupies hardware resources such as jetties. Setting an excessively large number of channels may squeeze the resources available to other communicators. Set the value as needed (for example, 2 or 4).

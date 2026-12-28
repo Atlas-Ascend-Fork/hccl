@@ -1,6 +1,6 @@
 # HCOMM_DEBUG_CONFIG
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:36.820Z pushedAt=2026-11-16T06:28:10.230Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:59:00.443Z pushedAt=2026-12-23T13:41:35.929Z nl=2 -->
 
 ## Function
 
@@ -11,18 +11,18 @@ You can set this environment variable in the following two ways:
 - Forward configuration: Configure one or more modules, separated by commas (,). TASK (or task), DATA_OP (or data_op), RESOURCE (or resource), and CHANNEL (or channel) are case-insensitive.
 
     ```bash
-    # Record the run information of the task module in run logs.
+    # The runtime log records the runtime information of the task module.
     export HCOMM_DEBUG_CONFIG="TASK" 
-    # Record the run information of the task, data_op, resource, and channel modules in run logs.
+    # The runtime log records the runtime information of the task, data_op, resource, and channel modules.
     export HCOMM_DEBUG_CONFIG="task,data_op,resource,channel" 
     ```
 
 - Reverse configuration: Add `^` before the first module name. In this case, the run log records detailed runtime information about modules other than the configured submodules.
 
     ```bash
-    # Record the run information of all modules except data_op in run logs (that is, record the run information of the task, resource, and channel modules).
+    # The runtime log records the runtime information of all other modules except the data_op module (which represents the record of the runtime information of the task, resource, and channel modules).
     export HCOMM_DEBUG_CONFIG="^data_op"
-    # Record the run information of all modules except task and data_op in run logs (that is, record the run information of the resource and channel modules).
+    # The runtime log records the runtime information of all other modules except the task and data_op modules (which represents the record of the runtime information of the resource and channel modules).
     export HCOMM_DEBUG_CONFIG="^task,data_op"
     ```
 

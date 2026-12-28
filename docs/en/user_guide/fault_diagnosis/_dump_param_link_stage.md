@@ -1,6 +1,6 @@
 # Parameter Plane Link Setup Phase
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:25:01.778Z pushedAt=2026-11-11T02:18:07.419Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:19:12.948Z pushedAt=2026-12-21T09:33:55.537Z nl=2 -->
 
 Troubleshooting methods for faults related to the parameter plane link setup phase, including common scenarios such as link setup failure, port binding failure, QP memory resource application failure, link setup timeout, and parameter consistency check.
 

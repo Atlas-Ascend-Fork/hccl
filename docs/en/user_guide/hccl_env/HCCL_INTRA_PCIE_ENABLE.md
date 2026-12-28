@@ -1,6 +1,6 @@
 # HCCL_INTRA_PCIE_ENABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:24.861Z pushedAt=2026-11-16T06:28:10.174Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:38.570Z pushedAt=2026-12-23T13:41:35.880Z nl=2 -->
 
 ## Function
 

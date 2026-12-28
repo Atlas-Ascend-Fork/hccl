@@ -1,6 +1,6 @@
 # HCCL_IF_IP
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:47:13.725Z pushedAt=2026-11-16T06:28:10.167Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:56:15.948Z pushedAt=2026-12-23T13:41:35.875Z nl=2 -->
 
 ## Function
 

@@ -1,6 +1,6 @@
 # HCOMM_TA_RTP_UB_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:39.513Z pushedAt=2026-11-16T06:28:10.233Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:59:16.845Z pushedAt=2026-12-23T13:41:35.936Z nl=2 -->
 
 ## Function
 
@@ -13,7 +13,7 @@ The jetty timeout duration under the UB_RTP protocol falls into 4 levels. Levels
 ## Configuration Example
 
 ```bash
-# If the timeout coefficient of the UB_RTP protocol is set to 16, the timeout level is: 16 / 8 = 2, corresponding to 8s.
+# UB_RTP protocol timeout coefficient configured as 16, then the timeout level is: 16 / 8 = 2, corresponding to 8s
 export HCOMM_TA_RTP_UB_TIMEOUT=16
 ```
 

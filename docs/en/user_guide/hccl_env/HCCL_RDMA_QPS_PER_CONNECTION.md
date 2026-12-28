@@ -1,6 +1,6 @@
 # HCCL_RDMA_QPS_PER_CONNECTION
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:27.275Z pushedAt=2026-11-16T06:28:10.197Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:00.829Z pushedAt=2026-12-23T13:41:35.905Z nl=2 -->
 
 ## Function
 
@@ -21,12 +21,20 @@ export HCCL_RDMA_QPS_PER_CONNECTION=4
 ## Constraints
 
 - This environment variable supports only single-operator calls and does not support static graphs.
-- The priorities of QP-related configurations are as follows:
+- The priority of the following two environment variables is from high to low:
 
     Environment variable HCCL_RDMA_QP_PORT_CONFIG_PATH \> environment variable HCCL_RDMA_QPS_PER_CONNECTION.
 
+<!-- npu="950" id7 -->
+- For Ascend 950PR&950DT products, when the host-side RoCE NIC is used, the QP count is selected by the following priority from high to low:
+
+    QP count explicitly specified by the communication channel \> `multi_qp_count` of the current NPU physical device in `/etc/hcomm.cfg` \> Port count matching the current IP pair in the file specified by [HCCL_RDMA_QP_PORT_CONFIG_PATH](HCCL_RDMA_QP_PORT_CONFIG_PATH.md) \> `HCCL_RDMA_QPS_PER_CONNECTION` (default: 1).
+
+    If the value selected in the preceding order is 1, the number of created QPs is determined by the number of bus paths supported by the host-side RoCE NIC.
+<!-- end id7 -->
+
 <!-- npu="A3,910b" id6 -->
-- For Atlas A3 products and Atlas A2 products, QP-related configuration can also be set through the hccn_tool. The priority between the hccn_tool configuration and this environment variable is as follows:
+- For Atlas A3 products and Atlas A2 products, QP-related configuration can also be set through the hccn_tool. The priority of hccn_tool configuration and this environment variable is as follows:
 
     Management-plane multi-QP configuration (configured via the "-s multi_qp" parameter of hccn_tool) \> NSLB QP configuration (configured via the "-t nslb-dp" parameter of hccn_tool)\> environment variable HCCL_RDMA_QP_PORT_CONFIG_PATH \> environment variable HCCL_RDMA_QPS_PER_CONNECTION.
 <!-- end id6 -->

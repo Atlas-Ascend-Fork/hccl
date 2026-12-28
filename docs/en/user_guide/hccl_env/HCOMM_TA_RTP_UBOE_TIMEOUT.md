@@ -1,6 +1,6 @@
 # HCOMM_TA_RTP_UBOE_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:50:01.884Z pushedAt=2026-11-16T06:28:10.235Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:59:24.803Z pushedAt=2026-12-23T13:41:35.938Z nl=2 -->
 
 ## Function
 
@@ -13,7 +13,7 @@ The jetty timeout duration under the UBOE protocol falls into 4 levels. Levels a
 ## Configuration Example
 
 ```bash
-# When the timeout coefficient of the UBOE protocol is set to 16, the timeout level is 16 / 8 = 2, corresponding to 8s when the NIC enables UBOE.
+# The UBOE protocol timeout coefficient is configured as 16. When the NIC enables UBOE, the timeout level is: 16 / 8 = 2, corresponding to 8s.
 export HCOMM_TA_RTP_UBOE_TIMEOUT=16
 ```
 

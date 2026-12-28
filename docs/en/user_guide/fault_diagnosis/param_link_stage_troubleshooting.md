@@ -1,6 +1,6 @@
 # Troubleshooting Approach for Link Setup Failures
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:25.277Z pushedAt=2026-11-11T08:35:07.962Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:13.823Z pushedAt=2026-12-22T09:05:28.494Z nl=2 -->
 
 When a communication operator is invoked, HCCL creates socket connections over the Parameter Plane network based on the TCP protocol to exchange information such as addresses according to service requirements. If a fault prevents some ranks from invoking the expected communication operator, they will be unable to initiate link setup requests. Alternatively, if network connectivity issues or behavior consistency problems prevent ranks from responding to each other's link setup requests, socket connection timeout errors will occur on other ranks.
 
@@ -17,13 +17,13 @@ The schematic diagram of root node location for link setup failure is shown belo
 ![Schematic Diagram of Root Node Location for Link Setup Failure](figures/link_fail_root_debug.png)
 
 1. After a link setup failure, each rank starts a server side that listens to and can respond to the fault detection links of all ranks.
-2. Initiate a fault probe link connection request to the remote end that cannot respond to its own service link setup request.
-3. If the remote end cannot respond to its own probe link setup request, the link to the remote end or the service process on the remote end is considered faulty, and a probe failure event is generated. This event is then propagated to other links that have been successfully established on the server side.
-4. If the remote end has established a probe link, receive the probe failure event sent by the peer and forward it.
+2. Initiate a fault detection link connection request to the remote end that cannot respond to its own service link setup request.
+3. If the remote end cannot respond to its own detection link setup request, the link to the remote end or the service process on the remote end is considered faulty, and a detection failure event is generated. This event is then propagated to other links that have been successfully established on the server side.
+4. If the remote end has established a detection link, receive the detection failure event sent by the peer and forward it.
 
 In this way, if a link setup failure occurs due to any single-point issue, the node location of the fault point can be quickly identified through logs, and the next step of fault locating can be performed. For the detailed locating process, refer to [Link Setup Timeout (EI0006)](./link_timeout_EI0006.md#link-setup-timeout-ei0006).
 
-If no event is detected after probing, the issue is most likely a behavioral consistency problem. That is, each rank has entered the link setup phase and responds to fault probe requests from other ranks, but the links experience mutual wait timeout due to inconsistent communication operators invoked by each rank. This is generally caused by a cluster behavioral consistency issue. Check factors such as scripts, environment, versions, and datasets. If the behavior of communication operators needs to be referenced, the operator behavior can be inferred from the tag information corresponding to the keyword "Alloc transports failed" in the link setup failure error log. For example, traverse the tag information of each rank. If, within a 16-rank communicator, 15 ranks are performing allgather while one rank is performing AllReduce, focus on analyzing the differences in the invocation logic of the two operators.
+If no event is detected after probing, the issue is most likely a behavioral consistency problem. That is, each rank has entered the link setup phase and responds to fault detection requests from other ranks, but the links experience mutual wait timeout due to inconsistent communication operators invoked by each rank. This is generally caused by a cluster behavioral consistency issue. Check factors such as scripts, environment, versions, and datasets. If the behavior of communication operators needs to be referenced, the operator behavior can be inferred from the tag information corresponding to the keyword "Alloc transports failed" in the link setup failure error log. For example, traverse the tag information of each rank. If, within a 16-rank communicator, 15 ranks are performing allgather while one rank is performing AllReduce, focus on analyzing the differences in the invocation logic of the two operators.
 
 For link setup timeout scenarios, it is possible to quickly determine whether it is a full-scale link setup timeout. If it is not a full-scale link setup timeout, priority should be given to troubleshooting nodes that have not reported link setup timeout errors. The reference command is as follows:
 
@@ -33,7 +33,7 @@ for i in *;do cd $i;pwd;grep -rnc "connection fail" | grep -v ":0" | wc -l; cd .
 
 The preceding root node location mechanism for link setup applies only to the following products:
 <!-- npu="950" id4 -->
-- Ascend 950PR&950DT products
+- Ascend 950PR&950DT Products
 <!-- end id4 -->
 <!-- npu="A3" id5 -->
 - Atlas A3 products

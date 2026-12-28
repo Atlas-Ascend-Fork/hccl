@@ -1,6 +1,6 @@
 # Inter-Server Communication Algorithm Support List
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:50:44.209Z pushedAt=2026-11-16T06:28:10.250Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T15:00:33.907Z pushedAt=2026-12-23T13:41:35.967Z nl=2 -->
 
 The following lists the algorithms supported by different inter-server product models, along with the supported communication operators under each algorithm. Those not listed in the tables are not supported.
 
@@ -111,8 +111,6 @@ The following lists the algorithms supported by different inter-server product m
   | Scatter | int8, int16, int32, int64, float16, float32, bfp16 | - Single-operator | Auto selects NHR, H-D_R, or ring algorithm. |
 
 - **Pipeline**
-
-  **Note**: For Atlas A2 products, if the pipeline algorithm is selected, deterministic computation cannot be enabled; otherwise, the pipeline algorithm does not take effect.
 
   | Operator | Data Type | Networking Mode | Handling for Unsupported Operators |
   | --- | --- | --- | --- |

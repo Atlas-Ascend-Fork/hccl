@@ -1,6 +1,6 @@
 # HCCL_SOCKET_FAMILY
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:55.348Z pushedAt=2026-11-16T06:28:10.213Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:28.965Z pushedAt=2026-12-23T13:41:35.917Z nl=2 -->
 
 ## Function
 

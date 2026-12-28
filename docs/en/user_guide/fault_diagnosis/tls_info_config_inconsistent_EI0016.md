@@ -1,6 +1,6 @@
 # TLS Information Configuration Inconsistency (EI0016)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:29:00.261Z pushedAt=2026-11-11T09:40:36.079Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:23:52.265Z pushedAt=2026-12-22T09:25:20.914Z nl=2 -->
 
 ## Symptoms
 
@@ -32,7 +32,7 @@ Ascend 950PR&950DT products do not support this feature.
     <device_id\> is the logical ID of the device. You can also use the following for loop to query the TLS information of all devices at once.
 
     ```bash
-    for i in `seq 0 7`; do hccn_tool -i $i -tls -g; done    # 0 and 7 are the start and end values of the device IDs to be queried.
+    for i in `seq 0 7`; do hccn_tool -i $i -tls -g; done    # 0 and 7 are the start and end values of the Device IDs to be queried, respectively.
     ```
 
     The printed information is as follows:

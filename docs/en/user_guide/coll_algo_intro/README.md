@@ -1,6 +1,6 @@
 # Introduction to Collective Communication Algorithms
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:22:13.820Z pushedAt=2026-11-10T11:28:44.946Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:16:17.989Z pushedAt=2026-12-21T09:20:36.486Z nl=2 -->
 
 - [Algorithm Overview](algo_intro.md)
 - [Mesh](Mesh.md)

@@ -1,6 +1,6 @@
-# Environment Variables
+# Environment Variable Reference
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:50:41.079Z pushedAt=2026-11-16T06:28:10.248Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T15:00:12.548Z pushedAt=2026-12-23T13:41:35.958Z nl=2 -->
 
 - [Features](feature_related.md)
   - [HCCL_CONNECT_TIMEOUT](HCCL_CONNECT_TIMEOUT.md)
@@ -11,9 +11,11 @@
   - [HCCL_INTRA_ROCE_ENABLE](HCCL_INTRA_ROCE_ENABLE.md)
   - [HCCL_INTER_HCCS_DISABLE](HCCL_INTER_HCCS_DISABLE.md)
   - [HCCL_OP_EXPANSION_MODE](HCCL_OP_EXPANSION_MODE.md)
-  - [HCOMM_AICPU_TASK_CACHE_ENABLE](HCOMM_AICPU_TASK_CACHE_ENABLE.md)
+  - [HCCL_AICPU_TASK_CACHE_ENABLE](HCCL_AICPU_TASK_CACHE_ENABLE.md)
+  - [HCCL_AICPU_ORDER_LAUNCH_ENABLE](HCCL_AICPU_ORDER_LAUNCH_ENABLE.md)
   - [HCCL_DETERMINISTIC](HCCL_DETERMINISTIC.md)
   - [HCCL_LOGIC_SUPERPOD_ID](HCCL_LOGIC_SUPERPOD_ID.md)
+  - [HCCL_USE_NET_LAYER](HCCL_USE_NET_LAYER.md)
 
 - [Performance](performance_related.md)
   - [HCCL_RDMA_PCIE_DIRECT_POST_NOSTRICT](HCCL_RDMA_PCIE_DIRECT_POST_NOSTRICT.md)
@@ -40,7 +42,7 @@
   - [HCOMM_TA_RTP_UB_TIMEOUT](HCOMM_TA_RTP_UB_TIMEOUT.md)
   - [HCOMM_TA_RTP_UBOE_TIMEOUT](HCOMM_TA_RTP_UBOE_TIMEOUT.md)
 
-- [Debugging](debug_related.md)
+- [Debug](debug_related.md)
   - [HCCL_DIAGNOSE_ENABLE](HCCL_DIAGNOSE_ENABLE.md)
   - [HCCL_ENTRY_LOG_ENABLE](HCCL_ENTRY_LOG_ENABLE.md)
   - [HCCL_DEBUG_CONFIG](HCCL_DEBUG_CONFIG.md)
@@ -55,7 +57,7 @@
   - [HCCL_WHITELIST_DISABLE](HCCL_WHITELIST_DISABLE.md)
   - [HCCL_WHITELIST_FILE](HCCL_WHITELIST_FILE.md)
 
-- [Reference](reference.md)
+- [References](reference.md)
   - [Impact of Communication Operator Retry on Overall Network Performance](comm_retry_perf_impact.md)
   - [Inter-Server Communication Algorithm Support List](inter_server_algo_support.md)
   - [Inter-SuperPoD Communication Algorithm Support List](inter_superpod_algo_support.md)

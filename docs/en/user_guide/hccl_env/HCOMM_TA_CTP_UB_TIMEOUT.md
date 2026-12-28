@@ -1,6 +1,6 @@
 # HCOMM_TA_CTP_UB_TIMEOUT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:35.723Z pushedAt=2026-11-16T06:28:10.228Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:59:10.163Z pushedAt=2026-12-23T13:41:35.934Z nl=2 -->
 
 ## Function
 
@@ -13,7 +13,7 @@ The jetty timeout under the UB_CTP protocol falls into four levels. Levels are c
 ## Configuration Example
 
 ```bash
-# Set the coefficient of the UB_CTP protocol timeout to 8. The timeout level is 8 / 8 = 1, corresponding to 4s.
+# The UB_CTP protocol timeout coefficient is configured as 8, so the timeout level is: 8 / 8 = 1, corresponding to 4s
 export HCOMM_TA_CTP_UB_TIMEOUT=8
 ```
 

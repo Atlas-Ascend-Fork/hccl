@@ -1,6 +1,6 @@
 # Background of Operator Execution Timeout
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-10-12T10:53:26.982Z pushedAt=2026-10-13T10:55:21.854Z -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:21:45.735Z pushedAt=2026-12-22T07:16:35.133Z nl=2 -->
 
 A single inter-card data transfer consists of three phases: **pre-sync, data transfer, and post-sync** (using SDMA as an example).
 
@@ -54,7 +54,7 @@ Check the debug logs of all ranks in the communicator. If all ranks report a com
 * **Some ranks have no abnormal logs**
   
   If a rank in the communicator has no debug log, or its debug log contains no ERROR information, the rank did not deliver the communication operator.
-  **This scenario is not an HCCL issue. The service side needs to investigate why the communication operator was not delivered.**
+  **This scenario is not an HCCL issue. The business side needs to investigate why the communication operator was not delivered.**
 * **Some ranks have other errors**
 
   If the debug log of a rank in the communicator contains an ERROR, but it is not a communication operator execution timeout error, **prioritize analyzing the first error of that rank**. Usually the first error is the root cause, and the timeouts on the other ranks are a secondary effect. This scenario is not an HCCL issue.
@@ -65,25 +65,25 @@ If all ranks in the communicator report a communication operator timeout, furthe
 
 1. Check whether the communication parameters are consistent.
 
-   Check whether the operator parameters in the error logs of all ranks are consistent: whether the communication operator, count, dataType, reduceType, and communicator name are exactly the same. **If they are inconsistent, this scenario is not an HCCL issue, and the service side needs to further analyze the cause of the inconsistent operator dispatch.**
-   In the following case, rank0 in the same communicator reports an error in the AllReduce operator, while rank1 reports an error in the Allgather operator. In this case, further investigation is required on the service side to identify the root cause of the inconsistent operator dispatch among different ranks in the same communicator.
+   Check whether the operator parameters in the error logs of all ranks are consistent: whether the communication operator, count, dataType, reduceType, and communicator name are exactly the same. **If they are inconsistent, this scenario is not an HCCL issue, and the business side needs to further analyze the cause of the inconsistent operator delivery.**
+   In the following case, rank0 in the same communicator reports an error in the AllReduce operator, while rank1 reports an error in the Allgather operator. In this case, further investigation is required on the business side to identify the root cause of the inconsistent operator delivery among different ranks in the same communicator.
 
    ```text
-   # rank0 error log:
+   # Error log of rank0:
    tag[AllReduce_127.10.0.1%enp_60000_0_1761275812718970], AlgType(level 0-1-2):[fullmesh-ring-NHR].
    [ERROR] HCCL(2111665,all_reduce_test):2025-10-24-11:18:29.499.247 [task_exception_handler.cc:771] [2111665][TaskExecStage][Timeout][Host]Task run failed, groupRank information is group:[127.10.0.1%enp_60000_0_1761275812718970], user define information[], rankSize[4], rankId[0].
    [ERROR] HCCL(2111665,all_reduce_test):2025-10-24-11:18:29.499.283 [task_exception_handler.cc:704] [2111665][TaskExecStage][Timeout][Host]Task run failed, opData information is timeStamp:[2025-10-24-11:16:55.493.816], deviceId[0], index[21], count[256], reduceType[sum], src[0x12c0c0013000], dst[0x12c0c0014000], dataType[float32].
 
-   # rank1 error log:
+   # Error log of rank1:
    tag[AllGather_127.10.0.1%enp_60000_0_1761275812718970], AlgType(level 0-1-2):[fullmesh-ring-NHR].
    [ERROR] HCCL(2111666,all_reduce_test):2025-10-24-11:18:29.513.764 [task_exception_handler.cc:771] [2111666][TaskExecStage][Timeout][Host]Task run failed, groupRank information is group:[127.10.0.1%enp_60000_0_1761275812718970], user define information[], rankSize[4], rankId[1].
    [ERROR] HCCL(2111666,all_reduce_test):2025-10-24-11:18:29.513.787 [task_exception_handler.cc:704] [2111666][TaskExecStage][Timeout][Host]Task run failed, opData information is timeStamp:[2025-10-24-11:16:55.489.331], deviceId[1], index[21], count[256], src[0x12c0c0013000], dst[0x12c0c0014000], dataType[float32].
    ```
 
-2. Check the operator dispatch time.
+2. Check the operator delivery time.
 
     If the operator parameters are consistent across all ranks, check the operator delivery time discrepancy between ranks within the communicator by comparing the **timeStamp** in each rank's error logs.
-    If the operator delivery time interval between different ranks exceeds **HCCL_EXEC_TIMEOUT** (1836 seconds by default), all ranks will time out while waiting. In this case, check whether the operator delivery time interval between ranks exceeding the timeout is expected from the service perspective. If it is expected, specify an appropriate timeout value through the `HCCL_EXEC_TIMEOUT` environment variable. You can search the logs for the currently configured timeout value:
+    If the operator delivery time interval between different ranks exceeds **HCCL_EXEC_TIMEOUT** (1836 seconds by default), all ranks will time out while waiting. In this case, check whether the operator delivery time interval between ranks exceeding the timeout is expected from the business perspective. If it is expected, specify an appropriate timeout value through the `HCCL_EXEC_TIMEOUT` environment variable. You can search the logs for the currently configured timeout value:
 
     ```bash
     grep -r "HCCL_EXEC_TIMEOUT" run/plog
@@ -91,13 +91,13 @@ If all ranks in the communicator report a communication operator timeout, furthe
 
 ## Troubleshooting Scenarios
 
-For operator execution errors that are difficult to troubleshoot, when all the preceding checks meet expectations, enable the "HCCL_ENTRY_LOG_ENABLE" environment variable and reproduce the test case. After this environment variable is enabled, a log entry recording the input parameters of the communication operator dispatch is printed in the log files under the log/run/plog directory each time a communication operator is dispatched. If the test case fails, you can then check whether the communication operators dispatched on each rank are abnormal. To enable it:
+For operator execution errors that are difficult to troubleshoot, when all the preceding checks meet expectations, enable the "HCCL_ENTRY_LOG_ENABLE" environment variable and reproduce the test case. After this environment variable is enabled, a log entry recording the input parameters of the communication operator delivery is printed in the log files under the log/run/plog directory each time a communication operator is delivered. If the test case fails, you can then check whether the communication operators delivered on each rank are abnormal. To enable it:
 
 ```bash
 export HCCL_ENTRY_LOG_ENABLE=1
 ```
 
-After it is enabled, detailed input parameters are printed each time a communication operator is dispatched:
+After it is enabled, detailed input parameters are printed each time a communication operator is delivered:
 
 ```text
 [INFO] HCCL(3015875,python):2025-03-07-11:43:32.305.623 [hccl_opbase_atrace_info.cc:56][3017221]Entry-HcclAllReduce: tag[AllReduce_127.10.0.1%eth_60000_0_1741318944927847], sendBuf[0x1241d3dcdc00], recvBuf[0x124702f40200], count[10746295], dataType[float32], op[sum], localRank[0], streamId[7],comm[0xfffe380078d0], deviceLogicId[0]
@@ -106,9 +106,9 @@ After it is enabled, detailed input parameters are printed each time a communica
 
 You can check the following based on:
 
-* Whether all ranks have dispatched the communication operator
+* Whether all ranks have delivered the communication operator
 * Whether the operator order is consistent
 * Whether count, dataType, and reduceType are consistent
 * Whether an abnormal stream exists
 
-The preceding log indicates that the service dispatches two AllReduce operators in the 127.10.0.1%eth_60000_0_1741318944927847 communicator, but on two different streams, streamId[7] and streamId[2]. Multiple streams execute concurrently on the NPU. If the service does not correctly implement the synchronization mechanism for stream execution, the two AllReduce operators in the same communicator execute concurrently. Because HCCL reuses communication operator resources in the same communicator, the concurrent execution of the two AllReduce operators causes resources such as notify to be consumed incorrectly, resulting in unexpected errors such as execution timeout or precision exceptions.
+The preceding log shows that the business delivers two AllReduce operators in the communicator 127.10.0.1%eth_60000_0_1741318944927847, but on two different streams, streamId[7] and streamId[2]. Multiple streams execute concurrently on the NPU. If the business does not correctly implement the stream execution synchronization mechanism, these two AllReduce operators under the same communicator will execute concurrently. Because HCCL reuses communication operator resources under the same communicator, the concurrent execution of the two AllReduce operators causes resources such as notify to be consumed incorrectly. Therefore, unexpected errors may occur, such as execution timeout errors or precision abnormalities.

@@ -1,6 +1,6 @@
 # ERROR CQE Error Report (EI0013)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:26:09.829Z pushedAt=2026-11-11T07:44:35.778Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:20:53.171Z pushedAt=2026-12-22T04:01:14.028Z nl=2 -->
 
 ERROR CQE in HCCL indicates a retransmission timeout of RoCE packets. When this error occurs, it is inevitably accompanied by a cluster hang that leads to a timeout. HCCL periodically polls the RoCE driver to obtain its events. Users can query whether an ERROR CQE error report has occurred through the **HcclGetCommAsyncError** API.
 
@@ -32,7 +32,7 @@ In addition, the keyword "error cqe status" appears in the CANN logs, as shown b
 
 ## Possible Causes
 
-The root cause of an ERROR CQE event is that after the local end sends packets to the peer, it does not receive an acknowledgment reply from the peer within a specified time period, which triggers an ERROR CQE error report on the local end. This indicates that the network channel between the local end and the peer is abnormal, or the peer has disconnected, or the connection quality is poor and unable to respond. In addition to network factors, abnormal process exit on the peer side can also prevent the local end from receiving a reply, thereby causing an ERROR CQE error report.
+An ERROR CQE occurs when the local end sends a packet to the peer end and does not receive an acknowledgment from the peer within the specified period. This indicates that the network channel between the local and peer ends is abnormal, the peer has disconnected, or the connection is in poor condition and cannot respond. In addition to network factors, an abnormal exit of the peer process can also prevent the local end from receiving a response, resulting in an ERROR CQE error.
 
 ## Solution
 
@@ -60,4 +60,4 @@ Here, localIP and remoteIP represent the device IPs of the local end and the rem
 2. Check whether the peer service process exited abnormally or had already entered the resource destruction process before the local ERROR CQE occurred. This can be determined by examining the peer's service logs or plog to confirm whether the abnormal exit time of the peer process precedes the local ERROR CQE occurrence.
 3. If the HCCL_RDMA_TIMEOUT retransmission timeout and HCCL_RDMA_RETRY_CNT retry count configured in the environment variables are relatively small, ERROR CQE errors are likely to occur when the link status is poor. Increase these environment variable values accordingly.
 
-Among them, status\[12\] indicates a RoCE packet retransmission timeout. Other status codes are extremely rare. If encountered, contact technical support.
+Here, status\[12\] indicates a RoCE packet retransmission timeout. If the problem persists after troubleshooting by following the preceding steps, collect the relevant logs and [submit an issue](https://gitcode.com/cann/hccl/issues).

@@ -1,6 +1,6 @@
 # HCCL_DFS_CONFIG
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:30.860Z pushedAt=2026-11-16T06:28:10.147Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:39.213Z pushedAt=2026-12-23T13:41:35.863Z nl=2 -->
 
 ## Function
 
@@ -51,22 +51,22 @@ This environment variable supports the following configuration items:
 <!-- end id5 -->
 
 <!-- npu="950" id9 -->
-- **dpu_negotiation**: host DPU capability negotiation switch, which controls the capability negotiation process (such as NDA and inline reduce) between nodes in a host DPU network.
+- **dpu_negotiation**: switch for host DPU underlying feature capability negotiation. It controls the capability negotiation process (NDA, inline reduce, and other features) between nodes in host DPU networking.
 
-    This parameter supports two values: `on` (enables capability negotiation) and `off` (disables capability negotiation). Defaults to `on`.
+    This parameter supports two values: `on` (enabling the capability negotiation process) and `off` (disabling the capability negotiation process). The default value is `on`.
 
-    When set to `off`, HCCL skips full-domain capability negotiation and does not enable NDA or inline reduce, falling back to the PROXY (non-inline reduce) communication path. Use this setting as an escape hatch when the negotiation process is abnormal.
+    When set to `off`, HCCL skips the global capability negotiation, does not enable NDA and inline reduce, and falls back to the non-inline-reduce PROXY communication path. This configuration serves as an escape channel when the capability negotiation process is abnormal.
 <!-- end id9 -->
 
 <!-- npu="A3" id4 -->
-- **task_monitor_interval**: operator task execution duration monitoring switch when the operator expansion mode is AI CPU.
+- **task_monitor_interval**: operator task execution time monitoring switch when the operator expansion mode is AI CPU.
 
     The value ranges from 0 to 7200000, in ms, and defaults to `0`.
 
   - The value `0` disables the monitoring.
   - When set to a value greater than "0": Enables the monitoring. When the execution duration of a single task exceeds the configured value, the task information is printed and stored in `$HOME/ascend/log/run/device-*/`, with the log keyword `StreamTaskMonitor`. Timing restarts after printing, meaning that if the execution duration of a single task is a multiple of the configured value, multiple rounds of information are printed.
 
-    **Note**
+    **NOTE**
 
     1. This function currently supports only the Atlas A3 products and Ascend 950PR&950DT products, and takes effect only when the communication operator expansion mode is AI_CPU.
     2. This function is a diagnostic tool for exceptions. Enabling it affects service execution performance, so it is not recommended when no exceptions occur.

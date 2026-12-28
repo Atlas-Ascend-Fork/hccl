@@ -1,6 +1,6 @@
 # HCCL_WHITELIST_FILE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:49:14.888Z pushedAt=2026-11-16T06:28:10.221Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:54.237Z pushedAt=2026-12-23T13:41:35.927Z nl=2 -->
 
 ## Function
 
@@ -15,7 +15,7 @@ The format of the HCCL communication trustlist configuration file is:
 Where:
 
 - `device_ip` is a reserved field and is not supported in the current version.
-- `host_ip` supports standard IPv4 or IPv6 address formats.
+- `host_ip` supports the standard IPv4 or IPv6 address format.
 
 > [!NOTE]
 > The trustlist IP must be specified as a valid IP used for cluster communication.

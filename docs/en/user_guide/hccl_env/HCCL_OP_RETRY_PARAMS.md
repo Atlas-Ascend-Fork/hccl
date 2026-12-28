@@ -1,6 +1,6 @@
 # HCCL_OP_RETRY_PARAMS
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:01.708Z pushedAt=2026-11-16T06:28:10.185Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:57:04.231Z pushedAt=2026-12-23T13:41:35.890Z nl=2 -->
 
 ## Function
 

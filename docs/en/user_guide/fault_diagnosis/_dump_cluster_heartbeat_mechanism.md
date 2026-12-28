@@ -1,6 +1,6 @@
 # Cluster Heartbeat Mechanism
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:24:14.851Z pushedAt=2026-11-10T11:44:04.377Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:18:41.446Z pushedAt=2026-12-21T09:32:30.223Z nl=2 -->
 
 Troubleshooting methods for the cluster heartbeat mechanism, including common scenarios such as process hang or peer heartbeat loss.
 

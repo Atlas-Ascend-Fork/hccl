@@ -1,6 +1,6 @@
 # HcclAllGatherV
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:43:00.298Z pushedAt=2026-11-16T06:28:10.062Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:51:15.538Z pushedAt=2026-12-23T13:41:35.783Z nl=2 -->
 
 ## Applicable Products
 
@@ -57,7 +57,7 @@ HcclResult HcclAllGatherV(void *sendBuf, uint64_t sendCount, void *recvBuf, cons
 | recvBuf | Output | Destination data buffer address, to which the collective communication result is output.<br>recvBuf and sendBuf cannot be set to the same address. |
 | recvCounts | Input | Data size of each rank participating in the AllGatherV operation in recvBuf, in an array of the uint64 type.<br>The i-th element of the array indicates the amount of data to be received from rank i, which must be the same as the sendCount value of rank i. |
 | recvDispls | Input | Offset in recvBuf of the data of each rank participating in the AllGatherV operation (in units of dataType), in an array of the uint64 type.<br>The i-th element of the array indicates the start offset in recvBuf for the data received from rank i. |
-| dataType | Input | Data type of the AllGatherV operation, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Different product models support different data types. For details, see [Supported Data Types](#supported-data-types).|
+| dataType | Input | Data type of the AllGatherV operation, of the [HcclDataType](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclDataType.md) type.<br>Different product models support different data types. For details, see [Supported Data Types](#supported-data-types).|
 | comm | Input | Communicator where the collective communication operation is performed. |
 | stream | Input | Stream used by the current rank. |
 
@@ -78,22 +78,24 @@ HcclResult HcclAllGatherV(void *sendBuf, uint64_t sendCount, void *recvBuf, cons
 
 ## Return Values
 
-[HcclResult](https://gitcode.com/cann/hcomm/blob/master/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
+[HcclResult](https://gitcode.com/cann/hcomm/blob/9.3.0/docs/en/api_ref/comm_mgr_c/data_type_definition/HcclResult.md)
 
-| Return Value | Description |
+| Return Values | Description |
 | --- | --- |
 | HCCL_SUCCESS | The API call succeeds. |
 | HCCL_E_PTR | The input pointer parameter is null, for example, comm, recvCounts, recvDispls, or stream is nullptr (sendBuf cannot be nullptr when sendCount > 0, and recvBuf cannot be nullptr when recvCounts is not all zeros). |
-| HCCL_E_PARA | An input parameter is invalid, for example, sendCount exceeds the upper limit. |
+| HCCL_E_PARA | A parameter is invalid, such as sendCount exceeding the upper limit. |
 | HCCL_E_NOT_SUPPORT | The operation is not supported, for example, the current model does not support it or dataType is invalid. |
 | HCCL_E_INTERNAL | Internal error. |
-| HCCL_E_UNAVAIL | A resource is unavailable, such as a CCU resource reuse exception (null reuse thread or thread count exceeding the limit). |
-| HCCL_E_RUNTIME | A call to an underlying runtime API, such as memory copy or memory zeroing, fails. |
+| HCCL_E_UNAVAIL | A resource is unavailable, for example, a CCU resource reuse exception (null reuse thread or excess threads). |
+| HCCL_E_RUNTIME | A call to an underlying runtime API (for example, memory copy or memory zeroing) fails. |
 | HCCL_E_MEMORY | Memory allocation or operation fails. |
 
 ## Constraints
 
 - The recvCounts, recvDispls, and dataType must be identical across all ranks.
+- Symmetric memory zero-copy mode: When the sendBuf and recvBuf of all ranks have registered symmetric memory windows, and the algorithm, topology, and data type meet the conditions, each rank can directly read from and write to the user buffer of the peer. All ranks must either all register or all not register. Partial registration is prohibited. If detection fails, the system automatically falls back to the CCL path.
+- The receive range [recvDispls[i], recvDispls[i]+recvCounts[i]) of each rank must not overlap. recvDispls has no monotonicity requirement, and out-of-order layout is allowed. recvBuf must accommodate at least max(recvDispls[i]+recvCounts[i]) dataType elements.
 <!-- npu="A3" id15 -->
 - For Atlas A3 products, only single-server use cases are supported.
 <!-- end id15 -->
@@ -101,16 +103,26 @@ HcclResult HcclAllGatherV(void *sendBuf, uint64_t sendCount, void *recvBuf, cons
 - For Atlas A2 products, only symmetric deployment use cases are supported. Asymmetric deployment (that is, an asymmetric number of devices) is not supported.
 <!-- end id16 -->
 <!-- npu="310p" id10 -->
-- For Atlas inference products, only single-server use cases are supported. A single server supports deploying a maximum of 2 inference devices (4 NPUs).
+- For Atlas inference products, only single-server use cases are supported, and a maximum of two inference devices (4 NPUs) can be deployed in a single server.
 <!-- end id10 -->
 - All communication operators in multiple communicators must be dispatched serially on each device. Out-of-order dispatch, multi-thread concurrent dispatch, and thread reentrancy are not supported.
 - On the same device, the dispatch threads of all communication operators in the same communicator must use the same context.
 
 ## Example
 
-```c
-// Allocate device memory for the collective communication operation.
+For Atlas inference products, the communicator must be initialized before other operations that involve device memory allocation. See [System Constraints and Limitations](../../user_guide/constraints.md#atlas-inference-products).
+
+In the example, `rankId` indicates the rank within the communicator, and `deviceId` indicates the logical device on the local server. Before the call, complete ACL runtime initialization, and let rank0 obtain and distribute `rootInfo` out-of-band. `rankSize` must comply with the product and networking constraints of this API.
+
+```cpp
 uint32_t rankSize = 8;
+
+// Initialize the communicator.
+aclrtSetDevice(deviceId);
+HcclComm hcclComm;
+HcclCommInitRootInfo(rankSize, &rootInfo, rankId, &hcclComm);
+
+// Allocate device memory for the collective communication operation.
 uint64_t sendCount = 1;  // Number of data elements sent by each rank.
 size_t sendSize = sendCount * sizeof(float);
 size_t recvSize = rankSize * sendCount * sizeof(float);
@@ -127,22 +139,18 @@ for (uint32_t i = 0; i < rankSize; ++i) {
     recvDispls[i] = i * sendCount;
 }
 
-// Initialize the communicator.
-HcclComm hcclComm;
-HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm);
-
-// Create a task stream.
+// Create a task flow.
 aclrtStream stream;
 aclrtCreateStream(&stream);
 
-// Execute AllGatherV to reorder sendBuf of all ranks in the communicator by rank id, concatenate them, and send the result to recvBuf of all ranks.
+// Execute AllGatherV to reorder the sendBuf of all ranks in the communicator by rank id, concatenate them, and then send the result to the recvBuf of all ranks.
 HcclAllGatherV(sendBuf, sendCount, recvBuf, recvCounts.data(), recvDispls.data(), HCCL_DATA_TYPE_FP32, hcclComm, stream);
-// Block and wait until the collective communication task in the task stream completes.
+// Block and wait until the collective communication tasks in the task flow complete.
 aclrtSynchronizeStream(stream);
 
 // Release resources.
-aclrtFree(sendBuf);          // Free the device memory.
-aclrtFree(recvBuf);          // Free the device memory.
-aclrtDestroyStream(stream);  // Destroy the stream.
+aclrtFree(sendBuf);          // Free device memory.
+aclrtFree(recvBuf);          // Free device memory.
+aclrtDestroyStream(stream);  // Destroy the task flow.
 HcclCommDestroy(hcclComm);   // Destroy the communicator.
 ```

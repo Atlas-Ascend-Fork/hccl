@@ -1,6 +1,6 @@
 # HCCL_RDMA_RETRY_CNT
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:48:32.430Z pushedAt=2026-11-16T06:28:10.200Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:58:02.626Z pushedAt=2026-12-23T13:41:35.907Z nl=2 -->
 
 ## Function
 
@@ -9,7 +9,7 @@ Configures the retry count for RDMA NICs. The value must be an integer ranging f
 ## Configuration Example
 
 ```bash
-#Set the retry count to 5
+#Set the retransmission count to 5.
 export HCCL_RDMA_RETRY_CNT=5
 ```
 

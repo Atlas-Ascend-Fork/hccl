@@ -1,6 +1,6 @@
 # Switch Traffic Congestion, Backpressure, or Packet Loss and Retransmission
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:51:26.313Z pushedAt=2026-11-16T06:28:10.270Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T15:01:01.291Z pushedAt=2026-12-23T13:41:35.978Z nl=2 -->
 
 > [!NOTE]
 > The use cases and handling methods described in this section apply only to the following products:

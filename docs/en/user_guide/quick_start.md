@@ -1,6 +1,6 @@
 # Quick Start
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:30:30.327Z pushedAt=2026-11-12T09:08:25.499Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:25:31.327Z pushedAt=2026-12-23T02:18:11.294Z nl=2 -->
 
 This section uses the AllReduce operator as an example to introduce its usage in single-operator execution mode, helping users quickly experience collective communication functionality.
 
@@ -14,7 +14,7 @@ Note: Each rank can have only one input.
 
 ## Sample Introduction
 
-You can click [Sample Link](../../../examples/02_collectives/01_allreduce) to obtain the complete sample code. This sample creates a communicator based on root node information and manages one AI server in a single process, where each NPU device is managed by one thread. The sample mainly includes the following functions:
+Users can click [Sample Link](../../../examples/02_collectives/01_allreduce) to obtain the complete example code. This example creates a communicator based on the root node information and manages one AI server in one process, where each NPU device is managed by one thread. It mainly includes the following functions:
 
 - Device detection: queries the number of available devices through the `aclrtGetDeviceCount()` API.
 - Uses rank0 as the root node and generates the rootInfo identification information of the root node through the `HcclGetRootInfo()` API.
@@ -23,7 +23,7 @@ You can click [Sample Link](../../../examples/02_collectives/01_allreduce) to ob
 
 ## Compilation and Execution
 
-Before compiling and running the sample, install the driver and firmware as well as the CANN software package, and set the CANN environment variables. For details, see [Environment Preparation](env_prep.md).
+Before compiling and running the example, install the driver firmware and the CANN software package, and set the CANN software environment variables. For details, see *[Environment Preparation](env_prep.md)*.
 
 Run the following commands in the sample code directory:
 
@@ -55,7 +55,7 @@ rankId: 7, output: [ 0 8 16 24 32 40 48 56 ]
     ```c
     int rootRank = 0;
     ACLCHECK(aclrtSetDevice(rootRank));
-    // Generate the root node information. All threads use the same rootInfo.
+    // Generate the root node information. Each thread uses the same rootInfo.
     void *rootInfoBuf = nullptr;
     ACLCHECK(aclrtMallocHost(&rootInfoBuf, sizeof(HcclRootInfo)));
     HcclRootInfo *rootInfo = (HcclRootInfo *)rootInfoBuf;
@@ -65,16 +65,16 @@ rankId: 7, output: [ 0 8 16 24 32 40 48 56 ]
 2. Allocate memory and construct input data.
 
     ```c
-    // Set the device to be operated by the current thread.
+    // Set the device operated by the current thread.
     ACLCHECK(aclrtSetDevice(ctx->device));
     
-    // Allocate device memory for the collective communication operation.
+    // Apply for device memory for the collective communication operation.
     size_t count = ctx->devCount;
     size_t mallocSize = count * sizeof(float);
     ACLCHECK(aclrtMalloc(&sendBuf, mallocSize, ACL_MEM_MALLOC_HUGE_ONLY));
     ACLCHECK(aclrtMalloc(&recvBuf, mallocSize, ACL_MEM_MALLOC_HUGE_ONLY));
     
-    // Allocate host memory for storing input data, and initialize the content to 0 to 7.
+    // Apply for host memory to store the input data, and initialize the content to 0 to 7.
     void *hostBuf = nullptr;
     ACLCHECK(aclrtMallocHost(&hostBuf, mallocSize));
     float *tmpHostBuff = static_cast<float *>(hostBuf);
@@ -82,7 +82,7 @@ rankId: 7, output: [ 0 8 16 24 32 40 48 56 ]
         tmpHostBuff[i] = static_cast<float>(i);
     }
     
-    // Copy the input data from the host to the device.
+    // Copy the input data from the host side to the device side.
     ACLCHECK(aclrtMemcpy(sendBuf, mallocSize, hostBuf, mallocSize, ACL_MEMCPY_HOST_TO_DEVICE));
     ```
 
@@ -96,23 +96,23 @@ rankId: 7, output: [ 0 8 16 24 32 40 48 56 ]
 4. Execute the AllReduce collective communication operator.
 
     ```c
-    // Create a task stream.
+    // Create a task flow.
     aclrtStream stream;
     ACLCHECK(aclrtCreateStream(&stream));
     
-    // Execute AllReduce to sum the sendBuf of all nodes in the communicator, and then send the result to the recvBuf of all nodes.
+    // Execute AllReduce to add the sendBuf of all nodes in the communicator, and then send the result to the recvBuf of all nodes.
     HCCLCHECK(HcclAllReduce(sendBuf, recvBuf, count, HCCL_DATA_TYPE_FP32, HCCL_REDUCE_SUM, hcclComm, stream));
-    // Block until the collective communication task in the stream is complete.
+    // Block until the collective communication task in the task flow is complete.
     ACLCHECK(aclrtSynchronizeStream(stream));
     ```
 
 5. Release resources.
 
     ```c
-    ACLCHECK(aclrtFree(sendBuf));          // Free the device memory.
-    ACLCHECK(aclrtFree(recvBuf));          // Free the device memory.
-    ACLCHECK(aclrtFreeHost(hostBuf));      // Free the host memory.
-    ACLCHECK(aclrtDestroyStream(stream));  // Destroy the stream.
+    ACLCHECK(aclrtFree(sendBuf));          // Release the device-side memory.
+    ACLCHECK(aclrtFree(recvBuf));          // Release the device-side memory.
+    ACLCHECK(aclrtFreeHost(hostBuf));      // Release the host-side memory.
+    ACLCHECK(aclrtDestroyStream(stream));  // Destroy the task flow.
     HCCLCHECK(HcclCommDestroy(hcclComm));  // Destroy the communicator.
     ACLCHECK(aclFinalize());               // Deinitialize the device.
     ```

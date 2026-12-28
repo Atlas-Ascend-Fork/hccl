@@ -1,10 +1,10 @@
 # HCCL_ENTRY_LOG_ENABLE
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-06T09:46:39.443Z pushedAt=2026-11-16T06:28:10.152Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-22T14:55:23.586Z pushedAt=2026-12-23T13:41:35.858Z nl=2 -->
 
 ## Function
 
-This environment variable controls whether to print the call behavior logs of communication operators in real time.
+Controls whether to print the call behavior logs of communication operators in real time.
 
 - `1`: Prints logs in real time. Each time a communication operator is called, one run log is printed.
 - `0`: Does not print logs.

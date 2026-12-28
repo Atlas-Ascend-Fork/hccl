@@ -1,6 +1,6 @@
 # Pairwise
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:22:07.883Z pushedAt=2026-11-10T09:37:25.438Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:15:58.521Z pushedAt=2026-12-21T09:17:17.988Z nl=2 -->
 
 ## Algorithm Description
 
@@ -23,13 +23,13 @@ $(p-1)\alpha + \beta\cdot\underset{k}{\Sigma}\underset{i}{\max}(n_{i,i+k})$
 
 ## Applicable Conditions
 
-The Pairwise algorithm is supported only for AlltoAll, AlltoAllV, and AlltoAllVC (AICPU) operators. The following conditions must be met:
+Currently, only AlltoAll, AlltoAllV, and AlltoAllVC (AI CPU) support the Pairwise algorithm. The following conditions must be met:
 
-- level0 topology is MESH_1D
-- 8 NPUs per module (deviceNumPerModule = 8)
-- Symmetric level0 (level0Symmetric = true)
-- The top layer has only one network instance covering all ranks (fully connected at the top layer)
-- rankSize > 64 and a multiple of 16
-- (AlltoAllV/AlltoAllVC only) rankSize ≤ 128
+- The level0 topology is MESH_1D.
+- A single server has 8 devices (deviceNumPerModule = 8).
+- level0 is symmetric (level0Symmetric = true).
+- The highest level has only one network instance that covers all ranks (the highest level is fully connected).
+- rankSize > 64 and is a multiple of 16.
+- (AlltoAllV/AlltoAllVC only) rankSize ≤ 128.
 
-For all three operators, when these conditions are not met, the Mesh algorithm is used as a fallback.
+When the three operators fall outside the preceding ranges, the Mesh algorithm is automatically used as a fallback.

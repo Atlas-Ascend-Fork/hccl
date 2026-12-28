@@ -1,6 +1,6 @@
 # Some Ranks Fail to Connect to the Server Node (EI0015)
 
-<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-11-09T03:27:34.250Z pushedAt=2026-11-11T08:41:13.680Z nl=2 -->
+<!-- md-trans-meta sourceCommit=unknown translatedAt=2026-12-21T08:22:11.931Z pushedAt=2026-12-22T09:12:13.329Z nl=2 -->
 
 ## Symptoms
 
@@ -34,15 +34,15 @@ The following figure shows the troubleshooting approach for partial rank disconn
 
 1. Identify the disconnected ranks from the error message.
     - **Server node**: When the server node times out, it prints the information of connected ranks. Since the rankId sequence within the communicator is [0 ~ rankSize-1], the disconnected ranks can be derived from the connected rank information. For example, in the log case above, the connection of rank9 is missing, so further investigation into why rank9 failed to connect is required.
-    - **Agent node**: For agents that have successfully connected, after the server node times out, they receive the cluster unconnected rank error message disseminated by the server node. Therefore, the unconnected rank can be directly identified based on "Failed to connect agent" in the error message, and the cause of the connection failure for that rank can be further investigated. For example, the log case above indicates that the connection of rank9 is missing, so the cause of rank9's failure to connect needs to be further investigated.
+    - **Agent node**: For agents that have successfully connected, after the server node times out, they receive the error message about unconnected ranks in the cluster disseminated by the server node. Therefore, the unconnected rank can be directly identified based on "Failed to connect agent" in the error message, and the cause of the connection failure for that rank can be further investigated. For example, the log case above indicates that the connection of rank9 is missing, so the cause of rank9's failure to connect needs to be further investigated.
 
 2. Confirm whether the unconnected rank has issued the communicator creation interface.
 
-    Since HCCL records default logs in the run directory of CANN logs during communicator creation, you can filter the **entire cluster's logs** to check whether the corresponding rank has issued the communicator creation. For example, run the following command to filter whether rank9 has a Communicator creation issuance record. If there are multiple communicators, multiple log lines may appear. You can confirm whether they belong to the same communicator based on the "identifier" communicator name in the logs:
+    Since HCCL records default logs in the run directory of CANN logs during communicator creation, you can filter the **entire cluster's logs** to check whether the corresponding rank has issued the communicator creation. For example, run the following command to filter whether rank9 has a communicator creation issuance record. If there are multiple communicators, multiple log lines may be recorded. You can confirm whether they belong to the same communicator based on the "identifier" communicator name in the logs:
 
     ```bash
     grep -r "Entry-HcclCommInitRootInfoInner" | grep "rank\[9\]"
     ```
 
     - If the corresponding rank has issued the communicator creation interface, obtain the node and process ID information of the missing rank based on the search results, and then further investigate the related error log information based on the CANN logs of the missing rank.
-    - If no communicator creation interface issuance log is found for the corresponding rank in the cluster logs, investigate the cause of the rank not issuing the corresponding Communicator creation interface from the service side.
+    - If no communicator creation interface issuance log is found for the corresponding rank in the cluster logs, investigate the cause of the rank not issuing the corresponding communicator creation interface from the service side.
